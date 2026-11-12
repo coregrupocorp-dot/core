@@ -5,7 +5,7 @@
    La clave publicable es pública por diseño; la seguridad la da RLS en la base.
    ===================================================================== */
 (function () {
-  const SUPA_URL = 'https://goqbksyqxotvwvozweyl.supabase.co';
+  const SUPA_URL = 'https://goqbksyqxotvwvozweyi.supabase.co';
   const SUPA_KEY = 'sb_publishable_tFekJ6gYzGvDp1qDs6IH7Q_c9WJlJIR';
   const sb = window.supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { persistSession: true, detectSessionInUrl: true } });
   window.CORE_SB = sb;

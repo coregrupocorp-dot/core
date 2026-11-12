@@ -26,6 +26,13 @@ jobs:
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Verificar que el servidor de Supabase existe
+        run: |
+          URL=$(grep -o "https://[a-z0-9]*\.supabase\.co" app/supa.js | head -1)
+          KEY=$(grep -o "sb_publishable_[A-Za-z0-9_-]*" app/supa.js | head -1)
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" "$URL/auth/v1/health" -H "apikey: $KEY" || echo 000)
+          echo "Supabase $URL respondió $CODE" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$CODE" != "200" ]; then echo "::error::Supabase no responde ($CODE) en $URL. No se publica."; exit 1; fi
       - uses: actions/setup-node@v4
         if: steps.llaves.outputs.ok == 'true'
         with:
