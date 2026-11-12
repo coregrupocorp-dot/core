@@ -1,0 +1,14 @@
+# Datos de clientes: NUNCA se suben al repositorio
+data/
+*.json.local
+*.pdf
+*.xlsx
+*.zip
+# Secretos
+.env
+.env.*
+!.env.example
+# Sistema
+node_modules/
+.netlify/
+.DS_Store

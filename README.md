@@ -1,0 +1,21 @@
+# CORE · Plataforma de gestión empresarial
+
+ERP con indicadores, cumplimiento tributario, legal y operaciones para los clientes de CORE (Perú).
+
+## Estado
+- **Fase 0 (actual):** código base de Core Version 1 (prototipo validado en Claude) en `app/index.html`. Funciona sin datos y en modo simulación.
+- **Fase 1:** usuarios y roles con Supabase (login, base de datos, archivos), despliegue en Netlify.
+- **Fase 2:** IA (lectura de comprobantes, agentes) con la API de Claude desde funciones de Netlify; conexión con SIRE, Gmail y Drive.
+
+## Roles
+| Rol | Alcance |
+|---|---|
+| Administrador CORE | Todo: clientes, usuarios, configuración |
+| Equipo CORE (por área) | Clientes asignados; edita solo su área (Contabilidad y Finanzas, Legal, Operaciones) |
+| Gerente cliente | Sus empresas: cabina de indicadores, alertas y expedientes (solo lectura, aprueba y comenta) |
+| Colaborador cliente | Sus empresas: carga de documentos y sus pendientes |
+
+## Reglas
+- Los datos de clientes **nunca** se suben a este repositorio (ver `.gitignore`). Viven en Supabase con permisos por fila.
+- Las claves secretas van solo en las variables de entorno de Netlify. Ver `.env.example`.
+- Datos personales: Ley 29733. No se guardan claves SOL.
