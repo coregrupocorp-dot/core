@@ -73,7 +73,10 @@
         else if (/invalid login credentials|invalid_credentials/i.test(m)) err('Correo o contraseña incorrectos. Si no recuerdas la contraseña, usa el enlace por correo.');
         else if (/fetch|network|Failed/i.test(m)) err('No hay conexión con el servidor de CORE. Intenta en unos minutos. (Detalle: ' + m.trim().slice(0, 120) + ')');
         else err('No se pudo ingresar: ' + m.trim());
+        return;
       }
+      err('Cargando tu perfil…');
+      entrar();
     };
     el.querySelector('#a_pw').onkeydown = e => { if (e.key === 'Enter') el.querySelector('#a_go').click(); };
     el.querySelector('#a_lnk').onclick = async () => {
@@ -101,16 +104,22 @@
 
   /* ---------- Perfil, grupo y permisos ---------- */
   async function entrar() {
+    try { return await entrar2(); }
+    catch (e) { login('No se pudo cargar tu perfil: ' + ((e && e.message) || e)); }
+  }
+  async function entrar2() {
     const { data: { user } } = await sb.auth.getUser();
     if (!user) return login();
     S.user = user;
-    const { data: perfil } = await sb.from('perfiles').select('*').eq('id', user.id).maybeSingle();
+    const { data: perfil, error: ePer } = await sb.from('perfiles').select('*').eq('id', user.id).maybeSingle();
+    if (ePer) throw new Error('perfiles: ' + ePer.message);
     S.perfil = perfil;
     if (!perfil || perfil.rol === 'pendiente' || !perfil.activo) {
       return pantalla(`<h1>CORE</h1><p>Hola, <b>${esc(user.email)}</b>. Tu usuario existe pero todavía no tiene acceso.</p><p>Pide al administrador de CORE que te asigne un rol y un cliente.</p><button class="sec" id="a_out">Salir</button>`)
         .querySelector('#a_out').onclick = salir;
     }
-    const { data: grupos } = await sb.from('grupos').select('*').eq('activo', true).order('nombre');
+    const { data: grupos, error: eGr } = await sb.from('grupos').select('*').eq('activo', true).order('nombre');
+    if (eGr) throw new Error('grupos: ' + eGr.message);
     S.grupos = grupos || [];
     if (!S.grupos.length) {
       if (perfil.rol === 'admin_core') return crearGrupo();
