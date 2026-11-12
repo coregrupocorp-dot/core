@@ -67,7 +67,13 @@
       if (!email || !password) return err('Escribe tu correo y contraseña.');
       err('Ingresando…');
       const { error } = await sb.auth.signInWithPassword({ email, password });
-      if (error) err('Correo o contraseña incorrectos.');
+      if (error) {
+        const m = (error.message || '') + ' ' + (error.code || '');
+        if (/not confirmed/i.test(m)) err('Tu correo no está confirmado. En Supabase → Authentication → Users, abre tu usuario y confírmalo (o créalo de nuevo con "Auto Confirm User").');
+        else if (/invalid login credentials|invalid_credentials/i.test(m)) err('Correo o contraseña incorrectos. Si no recuerdas la contraseña, usa el enlace por correo.');
+        else if (/fetch|network|Failed/i.test(m)) err('No hay conexión con el servidor de CORE. Intenta en unos minutos.');
+        else err('No se pudo ingresar: ' + m.trim());
+      }
     };
     el.querySelector('#a_pw').onkeydown = e => { if (e.key === 'Enter') el.querySelector('#a_go').click(); };
     el.querySelector('#a_lnk').onclick = async () => {
