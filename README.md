@@ -19,3 +19,6 @@ ERP con indicadores, cumplimiento tributario, legal y operaciones para los clien
 - Los datos de clientes **nunca** se suben a este repositorio (ver `.gitignore`). Viven en Supabase con permisos por fila.
 - Las claves secretas van solo en las variables de entorno de Netlify. Ver `.env.example`.
 - Datos personales: Ley 29733. No se guardan claves SOL.
+
+## Publicación
+Cada cambio que entra a `main` se publica solo en Netlify (`.github/workflows/deploy.yml`). Las llaves viven como secretos del repositorio: `NETLIFY_AUTH_TOKEN` (vence cada 90 días; renovar en Netlify → User settings → Applications) y `NETLIFY_SITE_ID`.
