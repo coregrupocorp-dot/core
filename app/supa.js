@@ -33,7 +33,8 @@
   #usr select{padding:4px}#usr .chk{display:flex;flex-wrap:wrap;gap:6px 10px}#usr .chk label{white-space:nowrap}
   #usr .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}#usr h2{margin:0;font-size:18px}
   #usr button{padding:7px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}#usr button.pri{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
-  #usr .note{color:#64748b;font-size:12px}`;
+  #usr .note{color:#64748b;font-size:12px}
+  #usr .fila{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:flex-start;text-align:left}#usr .fila>*{flex:0 0 auto;margin:0;display:inline-flex;align-items:center;gap:4px}#usr .fila input[type=checkbox],#usr .fila input[type=radio]{width:auto}`;
   document.head.appendChild(css);
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -262,10 +263,36 @@
           <div class="chk" style="margin:2px 0 0 20px">${(EMP[g.id] || []).map(e => `<label><input type="checkbox" data-ge="${esc(g.id)}" data-e="${esc(e.id)}"${a && (todas || a.empresas.includes(e.id)) ? ' checked' : ''}> ${esc(nomEmp(e))}</label>`).join('')}</div></div>`; }).join('')}</td>
         <td><button data-mat="${p.id}">Permisos por módulo</button><div class="note" style="margin-top:4px">${p.rol === 'admin_core' ? 'Acceso total.' : p.rol === 'gerente_cliente' ? 'Acceso total a la vista cliente de sus empresas.' : (perms || []).filter(x => x.usuario_id === p.id && (x.ver || x.editar)).length + ' módulos habilitados'}</div></td></tr>`;
       el.innerHTML = `<div class="bx">${cab}
-        <p class="note">Crear usuario: Supabase → Authentication → Users → <b>Invite user</b>. Al aceptar aparece aquí como "Sin acceso"; asígnale rol, cliente, empresas y permisos.<br>
+        <p class="note">
         <b>Administrador CORE</b>: todo. <b>Equipo CORE</b>: vista CORE, solo los módulos que marques. <b>Gerente</b>: vista cliente completa de sus empresas (crear, editar, eliminar, descargar). <b>Colaborador</b>: vista cliente, solo los módulos y acciones que marques.</p>
+        <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin:8px 0 14px"><b>Nuevo usuario</b>
+          <div class="fila" style="align-items:center;margin-top:8px"><input id="nu_e" type="email" placeholder="correo@empresa.com" style="padding:6px;width:220px"><input id="nu_n" placeholder="Nombre" style="padding:6px;width:160px">
+          <select id="nu_r" style="padding:6px"><option value="gerente_cliente">Gerente (cliente)</option><option value="colaborador_cliente">Colaborador (cliente)</option><option value="equipo_core">Equipo CORE</option></select>
+          <select id="nu_g" style="padding:6px">${(grupos || []).map(g => `<option value="${esc(g.id)}"${g.id === S.grupo ? ' selected' : ''}>${esc(g.nombre)}</option>`).join('')}</select></div>
+          <div class="fila" id="nu_emps" style="margin-top:6px"></div>
+          <div class="fila" style="align-items:center;margin-top:8px"><label><input type="radio" name="nu_m" value="invitar" checked> Enviar invitación por correo (la persona crea su contraseña)</label>
+          <label><input type="radio" name="nu_m" value="clave"> Crear con contraseña temporal (para pruebas o si el correo no llega)</label>
+          <input id="nu_c" type="text" placeholder="Contraseña temporal (mín. 8)" style="padding:6px;width:200px;display:none"></div>
+          <div style="margin-top:8px"><button class="pri" id="nu_ok">Crear usuario</button> <span class="note" id="nu_msg"></span></div></div>
         <div style="overflow:auto"><table><thead><tr><th>Usuario</th><th>Rol</th><th>Clientes y empresas visibles</th><th>Módulos</th></tr></thead><tbody>${(perfiles || []).map(fila).join('')}</tbody></table></div>
         <div style="text-align:right;margin-top:12px"><button class="pri" id="u_s">Guardar cambios</button></div></div>`;
+      const pintarEmps = () => { const g = el.querySelector('#nu_g').value; el.querySelector('#nu_emps').innerHTML = '<span class="note">Empresas:</span> ' + ((EMP[g] || []).map(e => `<label><input type="checkbox" data-nue="${esc(e.id)}" checked> ${esc(nomEmp(e))}</label>`).join('') || '<span class="note">este cliente aún no tiene empresas</span>'); };
+      pintarEmps(); el.querySelector('#nu_g').onchange = pintarEmps;
+      el.querySelectorAll('[name=nu_m]').forEach(r => r.onchange = () => { el.querySelector('#nu_c').style.display = el.querySelector('[name=nu_m]:checked').value === 'clave' ? '' : 'none'; });
+      el.querySelector('#nu_ok').onclick = async () => {
+        const msg = t => (el.querySelector('#nu_msg').textContent = t), g = el.querySelector('#nu_g').value;
+        const marcadas = [...el.querySelectorAll('[data-nue]:checked')].map(x => x.dataset.nue), total = (EMP[g] || []).length;
+        const body = { email: el.querySelector('#nu_e').value.trim(), nombre: el.querySelector('#nu_n').value.trim(), rol: el.querySelector('#nu_r').value, grupo: g,
+          empresas: !marcadas.length || marcadas.length === total ? null : marcadas, modo: el.querySelector('[name=nu_m]:checked').value, clave: el.querySelector('#nu_c').value, redirectTo: location.origin + '/' };
+        if (!body.email) return msg('Escribe el correo.');
+        const b = el.querySelector('#nu_ok'); b.disabled = true; msg('Creando…');
+        const { data, error } = await sb.functions.invoke('usuarios', { body });
+        b.disabled = false;
+        if (error) { let t = error.message || ''; try { const j = await error.context.json(); if (j && j.error) t = j.error; } catch (_) {} if (/Failed to send|not found|404|FunctionsFetchError|FunctionsRelayError/i.test(t + (error.name || ''))) t = 'Falta instalar la función "usuarios" en Supabase (Edge Functions). Te guío en el chat.'; return msg('No se pudo: ' + t); }
+        if (data && data.error) return msg('No se pudo: ' + data.error);
+        alert(body.modo === 'clave' ? `Usuario creado. Ya puede entrar con ${body.email} y la contraseña temporal.` : `Invitación enviada a ${body.email}. Revisa también la carpeta de spam.`);
+        usuarios('usr');
+      };
       el.querySelectorAll('[data-mat]').forEach(b => b.onclick = () => matriz((perfiles || []).find(p => p.id === b.dataset.mat), mods || [], perms || []));
       el.querySelector('#u_s').onclick = async () => {
         const btn = el.querySelector('#u_s'); btn.disabled = true; btn.textContent = 'Guardando…'; let fallos = 0;
