@@ -160,10 +160,11 @@
     const el = document.createElement('div'); el.id = 'ses';
     el.innerHTML = `<span><b>${esc(g.nombre || S.grupo)}</b> · ${esc(S.perfil.nombre || S.user.email)} · ${esc(ROLES[S.perfil.rol] || '')}</span>
       ${S.grupos.length > 1 || S.perfil.rol === 'admin_core' ? '<button id="s_g">Cambiar cliente</button>' : ''}
-      ${S.perfil.rol === 'admin_core' ? '<button id="s_u">Usuarios</button>' : ''}<button id="s_o">Salir</button>`;
+      ${S.perfil.rol === 'admin_core' ? '<button id="s_u">Usuarios</button><button id="s_i">Importar</button>' : ''}<button id="s_o">Salir</button>`;
     document.body.appendChild(el);
     const sg = el.querySelector('#s_g'); if (sg) sg.onclick = () => { try { localStorage.removeItem('core.grupo'); } catch (_) {} location.reload(); };
     const su = el.querySelector('#s_u'); if (su) su.onclick = usuarios;
+    const si = el.querySelector('#s_i'); if (si) si.onclick = importar;
     el.querySelector('#s_o').onclick = salir;
   }
 
@@ -226,8 +227,50 @@
     };
   }
 
+  /* ---------- Importar datos de un cliente (solo administrador) ---------- */
+  function importar() {
+    const g = S.grupos.find(x => x.id === S.grupo) || {};
+    const el = pantalla(`<h1>Importar datos</h1><p>Cliente actual: <b>${esc(g.nombre || S.grupo)}</b>. Elige el archivo de migración que te entregó CORE (.json).</p>
+      <p>Los registros con el mismo identificador se actualizan; no se borra nada.</p>
+      <input id="i_f" type="file" accept=".json,application/json">
+      <button id="i_go">Importar</button><button class="sec" id="i_x">Cancelar</button>
+      <div class="err" id="i_err" style="color:inherit"></div>`);
+    const msg = t => (el.querySelector('#i_err').textContent = t);
+    el.querySelector('#i_x').onclick = () => location.reload();
+    el.querySelector('#i_go').onclick = async () => {
+      const f = el.querySelector('#i_f').files[0]; if (!f) return msg('Elige el archivo primero.');
+      let j; try { j = JSON.parse(await f.text()); } catch (_) { return msg('El archivo no es un JSON válido.'); }
+      if (!j || j.formato !== 'core-migracion-1' || typeof j.registros !== 'object') return msg('Este archivo no es una migración de CORE.');
+      if (j.grupo && j.grupo !== S.grupo && !confirm(`El archivo es del cliente "${j.grupo}" y estás en "${S.grupo}". ¿Importar igual en "${S.grupo}"?`)) return;
+      const filas = [];
+      for (const [col, arr] of Object.entries(j.registros)) {
+        if (!/^[a-z0-9_]+$/.test(col) || !Array.isArray(arr)) return msg('Colección no válida en el archivo: ' + col);
+        for (const d of arr) { const id = d && d.id != null ? String(d.id) : ''; if (!id) return msg('Hay un registro sin identificador en ' + col + '.'); filas.push({ grupo_id: S.grupo, coleccion: col, id, data: d }); }
+      }
+      if (!confirm(`Se van a cargar ${filas.length.toLocaleString('es-PE')} registros en "${g.nombre || S.grupo}". ¿Continuar?`)) return;
+      el.querySelectorAll('button').forEach(b => (b.disabled = true)); IMPORTANDO = true;
+      const LOTE = 500; let hechos = 0;
+      for (let i = 0; i < filas.length; i += LOTE) {
+        const lote = filas.slice(i, i + LOTE); let error = null;
+        for (let intento = 0; intento < 3; intento++) { ({ error } = await sb.from('registros').upsert(lote)); if (!error) break; await new Promise(r => setTimeout(r, 1500 * (intento + 1))); }
+        if (error) { IMPORTANDO = false; el.querySelectorAll('button').forEach(b => (b.disabled = false)); return msg(`Se detuvo en el registro ${i + 1}: ${error.message}. Lo ya cargado quedó guardado; puedes volver a importar el mismo archivo sin duplicar.`); }
+        hechos += lote.length; msg(`Cargando… ${hechos.toLocaleString('es-PE')} de ${filas.length.toLocaleString('es-PE')} (${Math.round(hechos * 100 / filas.length)}%)`);
+      }
+      msg(`Listo: ${hechos.toLocaleString('es-PE')} registros cargados. Recargando…`); setTimeout(() => location.reload(), 1200);
+    };
+  }
+
+  /* Plan de ruta, solicitudes y diagnóstico propios del cliente (colección "base") */
+  async function aplicarBase() {
+    try {
+      const { data } = await sb.from('registros').select('data').eq('grupo_id', S.grupo).eq('coleccion', 'base').eq('id', 'plan').maybeSingle();
+      // eslint-disable-next-line no-undef
+      if (data && data.data && typeof BASE !== 'undefined') { const b = { ...data.data }; delete b.id; Object.assign(BASE, b); }
+    } catch (_) {}
+  }
+
   /* ---------- Base de datos: misma interfaz que usa Core ---------- */
-  const DATA = {}; const SUBS = {};
+  const DATA = {}; const SUBS = {}; let IMPORTANDO = false;
   let canal = null;
   async function cargar(col) {
     const out = []; let desde = 0; const PAG = 1000;
@@ -243,6 +286,7 @@
   function tiempoReal() {
     if (canal) return;
     canal = sb.channel('reg-' + S.grupo).on('postgres_changes', { event: '*', schema: 'public', table: 'registros', filter: 'grupo_id=eq.' + S.grupo }, p => {
+      if (IMPORTANDO) return;
       const r = p.new && p.new.coleccion ? p.new : p.old; if (!r || !r.coleccion) return;
       const m = DATA[r.coleccion] || (DATA[r.coleccion] = new Map());
       if (p.eventType === 'DELETE') m.delete(r.id); else m.set(r.id, p.new.data);
@@ -307,7 +351,7 @@
   window.claude = {
     async use(nombre) {
       await LISTO;
-      if (nombre === 'db') return db;
+      if (nombre === 'db') { await aplicarBase(); return db; }
       if (nombre === 'assets') return ['gerente_cliente'].includes(S.perfil.rol) ? null : assets;
       if (nombre === 'downloads') return downloads;
       return null; // 'sample' (IA): fase 2
