@@ -13,7 +13,7 @@ for d in o['docs']: d.update(est='Por enviar', fecha=None)
 for k in o['kpis']: k.update(vals={}, est='gris', meta='')
 o['sol'] = []; o['fugas'] = []; o['snap'] = ''
 s = src[:i] + json.dumps(o, ensure_ascii=False, separators=(',', ':')) + src[i + end:]
-TAGS = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>\n'
+TAGS = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n'
         '<script src="supa.js"></script>\n')
 k = s.rindex('<script>')
 s = s[:k] + TAGS + s[k:]
