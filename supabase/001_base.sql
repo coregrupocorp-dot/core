@@ -79,17 +79,19 @@ $$;
 
 -- ¿Puede el usuario actual editar esta colección?
 create or replace function public.puede_editar(g text, col text) returns boolean
-language sql stable security definer set search_path = public as $$
-  select case public.mi_rol()
-    when 'admin_core' then true
-    when 'equipo_core' then public.asignado(g) and (
-          coalesce((select area from coleccion_area where coleccion = col), 'general') = 'general'
-       or (select todas_areas from perfiles where id = auth.uid())
-       or coalesce((select area from coleccion_area where coleccion = col), 'general') = any((select areas from perfiles where id = auth.uid())))
-    when 'gerente_cliente' then public.asignado(g) and col in ('sol')
-    when 'colaborador_cliente' then public.asignado(g) and col in ('sol','docst')
-    else false end
-$$;
+language plpgsql stable security definer set search_path = public as $$
+declare r rol_core; a text; mis text[]; todas boolean;
+begin
+  r := public.mi_rol();
+  if r = 'admin_core' then return true; end if;
+  if not public.asignado(g) then return false; end if;
+  if r = 'gerente_cliente' then return col = 'sol'; end if;
+  if r = 'colaborador_cliente' then return col in ('sol','docst'); end if;
+  if r <> 'equipo_core' then return false; end if;
+  select coalesce((select area from coleccion_area where coleccion = col), 'general') into a;
+  select coalesce(areas, '{}'::text[]), coalesce(todas_areas, false) into mis, todas from perfiles where id = auth.uid();
+  return a = 'general' or todas or a = any(mis);
+end $$;
 
 -- ¿Puede el usuario actual ver esta colección?
 create or replace function public.puede_ver(g text, col text) returns boolean
