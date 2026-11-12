@@ -11,20 +11,7 @@
   window.CORE_SB = sb;
 
   const ROLES = { admin_core: 'Administrador CORE', equipo_core: 'Equipo CORE', gerente_cliente: 'Gerente', colaborador_cliente: 'Colaborador', pendiente: 'Sin acceso' };
-  const AREAS = { finanzas: 'Contabilidad y Finanzas', legal: 'Legal', operaciones: 'Operaciones' };
-  // Módulos visibles por rol (null = todos)
-  const VISTAS = {
-    colaborador_cliente: ['inicio', 'sol', 'documentos', 'ruta', 'calendario'],
-    gerente_cliente: ['inicio', 'indicadores', 'calendario', 'ruta', 'sol', 'academia', 'ventas', 'compras', 'tesoreria', 'flujo', 'prestamos', 'tributos', 'sunat', 'costos', 'activos', 'planilla', 'legal', 'documentos', 'reportes']
-  };
-  const VISTA_AREA = { // equipo_core sin "todas las áreas": módulos por área (los generales siempre)
-    general: ['inicio', 'indicadores', 'calendario', 'ruta', 'sol', 'academia', 'documentos', 'reportes'],
-    finanzas: ['ventas', 'compras', 'tesoreria', 'flujo', 'prestamos', 'tributos', 'contabilidad', 'activos', 'planilla', 'maestros'],
-    legal: ['sunat', 'legal', 'tributos', 'planilla'],
-    operaciones: ['inventario', 'costos', 'flota', 'activos']
-  };
-
-  const S = { user: null, perfil: null, grupo: null, grupos: [] };
+  const S = { user: null, perfil: null, grupo: null, grupos: [], modulos: [], perm: {}, empresas: null, vistaCliente: false };
   window.CORE_SESION = S;
   let listo; const LISTO = new Promise(r => (listo = r));
 
@@ -128,7 +115,7 @@
     let g = null; try { g = localStorage.getItem('core.grupo'); } catch (_) {}
     if (!S.grupos.some(x => x.id === g)) g = S.grupos.length === 1 ? S.grupos[0].id : null;
     if (!g) return elegirGrupo();
-    S.grupo = g; cerrarPantalla(); barra(); permisosUI(); listo();
+    S.grupo = g; await cargarAcceso(); cerrarPantalla(); barra(); permisosUI(); listo();
   }
 
   function elegirGrupo() {
@@ -141,7 +128,7 @@
 
   function crearGrupo() {
     const el = pantalla(`<h1>CORE</h1><p>Crea un cliente (un grupo puede tener varias empresas o RUC).</p>
-      <label for="a_n">Nombre del cliente</label><input id="a_n" placeholder="Ej. Grupo Graos">
+      <label for="a_n">Nombre del cliente</label><input id="a_n" placeholder="Ej. Grupo Andino">
       <label for="a_i">Código corto (sin espacios)</label><input id="a_i" placeholder="ej. graos">
       <button id="a_ok">Crear</button><div class="err" id="a_err"></div>`);
     el.querySelector('#a_ok').onclick = async () => {
@@ -160,70 +147,172 @@
     const el = document.createElement('div'); el.id = 'ses';
     el.innerHTML = `<span><b>${esc(g.nombre || S.grupo)}</b> · ${esc(S.perfil.nombre || S.user.email)} · ${esc(ROLES[S.perfil.rol] || '')}</span>
       ${S.grupos.length > 1 || S.perfil.rol === 'admin_core' ? '<button id="s_g">Cambiar cliente</button>' : ''}
-      ${S.perfil.rol === 'admin_core' ? '<button id="s_u">Usuarios</button><button id="s_i">Importar</button>' : ''}<button id="s_o">Salir</button>`;
+      ${S.perfil.rol === 'admin_core' ? `<button id="s_v" title="Cambia entre lo que ve CORE y lo que ve el cliente">${S.vistaCliente ? 'Vista cliente' : 'Vista CORE'}</button><button id="s_u">Autorizaciones</button><button id="s_i">Importar</button>` : ''}<button id="s_o">Salir</button>`;
     document.body.appendChild(el);
     const sg = el.querySelector('#s_g'); if (sg) sg.onclick = () => { try { localStorage.removeItem('core.grupo'); } catch (_) {} location.reload(); };
-    const su = el.querySelector('#s_u'); if (su) su.onclick = usuarios;
+    const su = el.querySelector('#s_u'); if (su) su.onclick = () => usuarios('usr');
     const si = el.querySelector('#s_i'); if (si) si.onclick = importar;
+    const sv = el.querySelector('#s_v'); if (sv) sv.onclick = () => { try { localStorage.setItem('core.vista', S.vistaCliente ? 'core' : 'cliente'); } catch (_) {} location.reload(); };
     el.querySelector('#s_o').onclick = salir;
   }
 
-  function vistasPermitidas() {
-    const p = S.perfil; if (!p) return [];
-    if (p.rol === 'admin_core') return null;
-    if (p.rol === 'equipo_core') {
-      if (p.todas_areas) return null;
-      const v = new Set(VISTA_AREA.general); (p.areas || []).forEach(a => (VISTA_AREA[a] || []).forEach(x => v.add(x))); return [...v];
-    }
-    return VISTAS[p.rol] || ['inicio'];
+  /* ---------- Autorizaciones: qué módulos ve, descarga y edita cada usuario ---------- */
+  async function cargarAcceso() {
+    const [{ data: mods }, { data: perms }, { data: asg }] = await Promise.all([
+      sb.from('modulos').select('*').order('orden'),
+      sb.from('permisos').select('*').eq('usuario_id', S.user.id),
+      sb.from('asignaciones').select('*').eq('usuario_id', S.user.id).eq('grupo_id', S.grupo)]);
+    S.modulos = mods || [];
+    S.perm = Object.fromEntries((perms || []).map(p => [p.modulo, p]));
+    const a = (asg || [])[0]; S.empresas = a && a.empresas && a.empresas.length ? a.empresas : null;
+    try { S.vistaCliente = S.perfil.rol === 'admin_core' && localStorage.getItem('core.vista') === 'cliente'; } catch (_) { S.vistaCliente = false; }
   }
+  const esCliente = m => { const x = S.modulos.find(y => y.id === m); return !x || x.cliente; };
+  function vistaDeCliente() { return S.vistaCliente || ['gerente_cliente', 'colaborador_cliente'].includes(S.perfil.rol); }
+  function puede(m, que) { // que: 'ver' | 'descargar' | 'editar'
+    const r = S.perfil.rol;
+    if (vistaDeCliente() && !esCliente(m)) return false;
+    if (r === 'admin_core' || r === 'gerente_cliente') return true;
+    if (m === 'inicio' && que === 'ver') return true;
+    const p = S.perm[m]; if (!p) return false;
+    return que === 'ver' ? (p.ver || p.editar) : !!p[que];
+  }
+  const vistaActual = () => { try { return (typeof st !== 'undefined' && st.view) || (location.hash || '#inicio').slice(1).split(':')[0]; } catch (_) { return 'inicio'; } }; // eslint-disable-line no-undef
+
   function permisosUI() {
-    const ok = vistasPermitidas(); const ro = ['gerente_cliente', 'colaborador_cliente'].includes(S.perfil.rol);
+    const css2 = document.createElement('style');
+    css2.textContent = `#simBtn{display:none!important}
+      @media (min-width:821px){body.side-min .app{grid-template-columns:64px 1fr}body.side-min .side .sgl,body.side-min .side .nv span,body.side-min .side .brand span{display:none}
+      body.side-min .side .nv{justify-content:center;padding:9px 0}body.side-min .side .brand b{font-size:12px;letter-spacing:.12em;text-align:center}}
+      #sideTg{margin-top:auto;display:flex;align-items:center;gap:10px;border:0;background:none;color:inherit;opacity:.8;padding:10px;border-radius:9px;cursor:pointer;font:inherit;font-size:13px}
+      #sideTg:hover{opacity:1;background:rgba(255,255,255,.08)}body.side-min #sideTg{justify-content:center}body.side-min #sideTg span{display:none}
+      @media (max-width:820px){#sideTg{display:none}}
+      body.solo-lectura #newBtn,body.solo-lectura #dwS,body.solo-lectura #dwDel{display:none!important}`;
+    document.head.appendChild(css2);
+    try { if (localStorage.getItem('core.menu') === 'min') document.body.classList.add('side-min'); } catch (_) {}
+    let ocupado = false;
     const aplicar = () => {
-      if (ok) document.querySelectorAll('#side [data-go]').forEach(b => { if (!ok.includes(b.dataset.go)) b.remove(); });
-      if (ro) { const nb = document.getElementById('newBtn'); if (nb) nb.style.display = 'none'; }
+      if (ocupado) return; ocupado = true;
+      try {
+        document.querySelectorAll('#side [data-go]').forEach(b => { if (!puede(b.dataset.go, 'ver')) b.remove(); });
+        document.querySelectorAll('#side .sgl').forEach(g => { let n = g.nextElementSibling; let hay = false; while (n && !n.classList.contains('sgl')) { if (n.dataset && n.dataset.go) hay = true; n = n.nextElementSibling; } if (!hay) g.remove(); });
+        const side = document.getElementById('side');
+        if (side && !document.getElementById('sideTg')) {
+          const t = document.createElement('button'); t.id = 'sideTg'; t.type = 'button';
+          t.innerHTML = '<b aria-hidden="true">⇤</b><span>Contraer menú</span>';
+          t.onclick = () => { const min = document.body.classList.toggle('side-min'); try { localStorage.setItem('core.menu', min ? 'min' : ''); } catch (_) {} t.querySelector('b').textContent = min ? '⇥' : '⇤'; t.title = min ? 'Desplegar menú' : 'Contraer menú'; };
+          if (document.body.classList.contains('side-min')) { t.querySelector('b').textContent = '⇥'; t.title = 'Desplegar menú'; }
+          side.appendChild(t);
+        }
+        const v = vistaActual();
+        if (!puede(v, 'ver')) { const primero = document.querySelector('#side [data-go]'); if (primero) primero.click(); }
+        document.body.classList.toggle('solo-lectura', !puede(vistaActual(), 'editar'));
+      } finally { ocupado = false; }
     };
-    const side = document.getElementById('side'); if (side) new MutationObserver(aplicar).observe(side, { childList: true });
+    new MutationObserver(aplicar).observe(document.body, { childList: true, subtree: true });
     aplicar();
-    if (ok) { const v = (location.hash || '').slice(1); if (v && !ok.includes(v)) location.hash = ok[0]; }
-    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-go]'); if (ok && b && !ok.includes(b.dataset.go)) { e.stopPropagation(); e.preventDefault(); } }, true);
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-go]'); if (b && !puede(b.dataset.go, 'ver')) { e.stopPropagation(); e.preventDefault(); } }, true);
   }
 
-  /* ---------- Administración de usuarios (solo administrador CORE) ---------- */
-  async function usuarios() {
-    const [{ data: perfiles }, { data: asig }, { data: grupos }] = await Promise.all([
-      sb.from('perfiles').select('*').order('email'), sb.from('asignaciones').select('*'), sb.from('grupos').select('*').order('nombre')]);
-    const tiene = (u, g) => (asig || []).some(a => a.usuario_id === u && a.grupo_id === g);
-    const el = document.createElement('div'); el.id = 'usr';
-    el.innerHTML = `<div class="bx"><div class="hd"><h2>Usuarios y permisos</h2><div><button id="u_x">Cerrar</button> <button class="pri" id="u_s">Guardar cambios</button></div></div>
-      <p class="note">Para crear un usuario: en Supabase → Authentication → Users → "Add user" (correo y contraseña temporal) o "Invite user". Al entrar por primera vez aparece aquí como "Sin acceso"; asígnale rol, áreas y clientes.</p>
-      <table><thead><tr><th>Usuario</th><th>Rol</th><th>Áreas (equipo CORE)</th><th>Clientes</th><th>Activo</th></tr></thead><tbody>
-      ${(perfiles || []).map(p => `<tr data-u="${p.id}"><td><b>${esc(p.email)}</b><br><input data-f="nombre" value="${esc(p.nombre)}" placeholder="Nombre" style="margin-top:4px;padding:4px;width:150px"></td>
-        <td><select data-f="rol">${Object.entries(ROLES).map(([k, t]) => `<option value="${k}"${p.rol === k ? ' selected' : ''}>${t}</option>`).join('')}</select></td>
-        <td><div class="chk">${Object.entries(AREAS).map(([k, t]) => `<label><input type="checkbox" data-a="${k}"${(p.areas || []).includes(k) ? ' checked' : ''}> ${t}</label>`).join('')}<label><input type="checkbox" data-f="todas"${p.todas_areas ? ' checked' : ''}> Todas (responsable de cuenta)</label></div></td>
-        <td><div class="chk">${(grupos || []).map(g => `<label><input type="checkbox" data-g="${esc(g.id)}"${tiene(p.id, g.id) ? ' checked' : ''}> ${esc(g.nombre)}</label>`).join('')}</div></td>
-        <td><input type="checkbox" data-f="activo"${p.activo ? ' checked' : ''}${p.id === S.user.id ? ' disabled' : ''}></td></tr>`).join('')}
-      </tbody></table></div>`;
-    document.body.appendChild(el);
-    el.querySelector('#u_x').onclick = () => el.remove();
-    el.querySelector('#u_s').onclick = async () => {
-      const btn = el.querySelector('#u_s'); btn.disabled = true; btn.textContent = 'Guardando…'; let fallos = 0;
-      for (const tr of el.querySelectorAll('tr[data-u]')) {
-        const id = tr.dataset.u;
-        const upd = { nombre: tr.querySelector('[data-f=nombre]').value.trim(), rol: tr.querySelector('[data-f=rol]').value,
-          areas: [...tr.querySelectorAll('[data-a]:checked')].map(x => x.dataset.a), todas_areas: tr.querySelector('[data-f=todas]').checked,
-          activo: id === S.user.id ? true : tr.querySelector('[data-f=activo]').checked };
-        if (id === S.user.id) upd.rol = 'admin_core';
-        const { error } = await sb.from('perfiles').update(upd).eq('id', id); if (error) fallos++;
-        for (const c of tr.querySelectorAll('[data-g]')) {
-          const g = c.dataset.g, ya = tiene(id, g);
-          if (c.checked && !ya) { const { error: e } = await sb.from('asignaciones').insert({ usuario_id: id, grupo_id: g }); if (e) fallos++; }
-          if (!c.checked && ya) { const { error: e } = await sb.from('asignaciones').delete().eq('usuario_id', id).eq('grupo_id', g); if (e) fallos++; }
+  /* ---------- Maestro de autorizaciones (solo administrador CORE) ---------- */
+  const RUC_OK = r => { if (!/^(10|15|17|20)\d{9}$/.test(r)) return false; const f = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2]; let s = 0; for (let i = 0; i < 10; i++) s += +r[i] * f[i]; const d = (11 - (s % 11)) % 10; return d === +r[10]; };
+  async function usuarios(pest) {
+    pest = pest || 'usr';
+    const [{ data: perfiles }, { data: asig }, { data: grupos }, { data: mods }, { data: perms }, { data: emps }] = await Promise.all([
+      sb.from('perfiles').select('*').order('email'), sb.from('asignaciones').select('*'), sb.from('grupos').select('*').order('nombre'),
+      sb.from('modulos').select('*').order('orden'), sb.from('permisos').select('*'),
+      sb.from('registros').select('grupo_id,id,data').eq('coleccion', 'cfg')]);
+    const EMP = {}; (emps || []).forEach(e => (EMP[e.grupo_id] || (EMP[e.grupo_id] = [])).push(e)); Object.values(EMP).forEach(l => l.sort((a, b) => a.id.localeCompare(b.id)));
+    const nomEmp = e => (e.data && (e.data.corto || e.data.razon)) || e.id;
+    const asigDe = (u, g) => (asig || []).find(a => a.usuario_id === u && a.grupo_id === g);
+    const el = document.getElementById('usr') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'usr' }));
+    const cab = `<div class="hd"><h2>Maestro de autorizaciones</h2><div><button data-p="usr"${pest === 'usr' ? ' class="pri"' : ''}>Usuarios</button> <button data-p="emp"${pest === 'emp' ? ' class="pri"' : ''}>Clientes y empresas</button> <button id="u_x">Cerrar</button></div></div>`;
+    if (pest === 'emp') {
+      el.innerHTML = `<div class="bx">${cab}
+        <p class="note">Un <b>cliente</b> agrupa una o varias empresas (RUC). Los usuarios se vinculan al cliente y, si quieres, solo a algunas de sus empresas.</p>
+        ${(grupos || []).map(g => `<h3 style="margin:16px 0 6px">${esc(g.nombre)} <span class="note">(${esc(g.id)})</span></h3>
+          <table><thead><tr><th>Código</th><th>RUC</th><th>Razón social</th><th>Nombre corto</th><th>Régimen</th></tr></thead><tbody>
+          ${(EMP[g.id] || []).map(e => `<tr><td>${esc(e.id)}</td><td>${esc(e.data.ruc || '')}</td><td>${esc(e.data.razon || '')}</td><td>${esc(e.data.corto || '')}</td><td>${esc(e.data.regT || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="note">Sin empresas todavía.</td></tr>'}
+          </tbody></table>
+          <div class="chk" style="margin-top:8px;align-items:center"><input data-ne="${esc(g.id)}" data-f="ruc" placeholder="RUC (11 dígitos)" maxlength="11" style="padding:6px;width:130px">
+          <input data-ne="${esc(g.id)}" data-f="razon" placeholder="Razón social" style="padding:6px;width:240px"><input data-ne="${esc(g.id)}" data-f="corto" placeholder="Nombre corto" style="padding:6px;width:140px">
+          <select data-ne="${esc(g.id)}" data-f="regT" style="padding:6px"><option>RMT</option><option>RG</option><option>RER</option><option>NRUS</option></select>
+          <button class="pri" data-addemp="${esc(g.id)}">+ Agregar empresa</button></div>`).join('')}
+        <h3 style="margin:22px 0 6px">Nuevo cliente</h3>
+        <div class="chk" style="align-items:center"><input id="ng_n" placeholder="Nombre (ej. Grupo Andino)" style="padding:6px;width:220px"><input id="ng_i" placeholder="código (ej. graos)" style="padding:6px;width:140px"><button class="pri" id="ng_ok">+ Crear cliente</button></div></div>`;
+      el.querySelectorAll('[data-addemp]').forEach(b => b.onclick = async () => {
+        const g = b.dataset.addemp, v = f => (el.querySelector(`[data-ne="${g}"][data-f="${f}"]`).value || '').trim();
+        const ruc = v('ruc'), razon = v('razon'); if (!RUC_OK(ruc)) return alert('El RUC no es válido (revisa los 11 dígitos).'); if (!razon) return alert('Escribe la razón social.');
+        const usados = (EMP[g] || []).map(e => e.id); if ((emps || []).some(e => e.data && e.data.ruc === ruc)) return alert('Ese RUC ya está registrado.');
+        let cod = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find(c => !usados.includes(c)) || ('E' + Date.now().toString(36));
+        const data = { id: cod, ruc, razon, corto: v('corto') || razon, regT: v('regT') || 'RMT', regL: 'GEN', giro: '', destino: true };
+        const { error } = await sb.from('registros').insert({ grupo_id: g, coleccion: 'cfg', id: cod, data });
+        if (error) return alert('No se pudo crear: ' + error.message); usuarios('emp');
+      });
+      el.querySelector('#ng_ok').onclick = async () => {
+        const nombre = el.querySelector('#ng_n').value.trim(), id = el.querySelector('#ng_i').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
+        if (!nombre || !id) return alert('Completa nombre y código.');
+        const { error } = await sb.from('grupos').insert({ id, nombre }); if (error) return alert('No se pudo crear: ' + error.message); usuarios('emp');
+      };
+    } else {
+      const fila = p => `<tr data-u="${p.id}"><td><b>${esc(p.email)}</b><br><input data-f="nombre" value="${esc(p.nombre)}" placeholder="Nombre" style="margin-top:4px;padding:4px;width:150px"></td>
+        <td><select data-f="rol">${Object.entries(ROLES).map(([k, t]) => `<option value="${k}"${p.rol === k ? ' selected' : ''}>${t}</option>`).join('')}</select>
+          <div style="margin-top:6px"><label class="note"><input type="checkbox" data-f="activo"${p.activo ? ' checked' : ''}${p.id === S.user.id ? ' disabled' : ''}> Activo</label></div></td>
+        <td>${(grupos || []).map(g => { const a = asigDe(p.id, g.id); const todas = !a || !a.empresas || !a.empresas.length; return `<div style="margin-bottom:6px"><label><input type="checkbox" data-g="${esc(g.id)}"${a ? ' checked' : ''}> <b>${esc(g.nombre)}</b></label>
+          <div class="chk" style="margin:2px 0 0 20px">${(EMP[g.id] || []).map(e => `<label><input type="checkbox" data-ge="${esc(g.id)}" data-e="${esc(e.id)}"${a && (todas || a.empresas.includes(e.id)) ? ' checked' : ''}> ${esc(nomEmp(e))}</label>`).join('')}</div></div>`; }).join('')}</td>
+        <td><button data-mat="${p.id}">Permisos por módulo</button><div class="note" style="margin-top:4px">${p.rol === 'admin_core' ? 'Acceso total.' : p.rol === 'gerente_cliente' ? 'Acceso total a la vista cliente de sus empresas.' : (perms || []).filter(x => x.usuario_id === p.id && (x.ver || x.editar)).length + ' módulos habilitados'}</div></td></tr>`;
+      el.innerHTML = `<div class="bx">${cab}
+        <p class="note">Crear usuario: Supabase → Authentication → Users → <b>Invite user</b>. Al aceptar aparece aquí como "Sin acceso"; asígnale rol, cliente, empresas y permisos.<br>
+        <b>Administrador CORE</b>: todo. <b>Equipo CORE</b>: vista CORE, solo los módulos que marques. <b>Gerente</b>: vista cliente completa de sus empresas (crear, editar, eliminar, descargar). <b>Colaborador</b>: vista cliente, solo los módulos y acciones que marques.</p>
+        <div style="overflow:auto"><table><thead><tr><th>Usuario</th><th>Rol</th><th>Clientes y empresas visibles</th><th>Módulos</th></tr></thead><tbody>${(perfiles || []).map(fila).join('')}</tbody></table></div>
+        <div style="text-align:right;margin-top:12px"><button class="pri" id="u_s">Guardar cambios</button></div></div>`;
+      el.querySelectorAll('[data-mat]').forEach(b => b.onclick = () => matriz((perfiles || []).find(p => p.id === b.dataset.mat), mods || [], perms || []));
+      el.querySelector('#u_s').onclick = async () => {
+        const btn = el.querySelector('#u_s'); btn.disabled = true; btn.textContent = 'Guardando…'; let fallos = 0;
+        for (const tr of el.querySelectorAll('tr[data-u]')) {
+          const id = tr.dataset.u;
+          const upd = { nombre: tr.querySelector('[data-f=nombre]').value.trim(), rol: tr.querySelector('[data-f=rol]').value, activo: id === S.user.id ? true : tr.querySelector('[data-f=activo]').checked };
+          if (id === S.user.id) upd.rol = 'admin_core';
+          const { error } = await sb.from('perfiles').update(upd).eq('id', id); if (error) fallos++;
+          for (const c of tr.querySelectorAll('[data-g]')) {
+            const g = c.dataset.g, ya = asigDe(id, g);
+            const marcadas = [...tr.querySelectorAll(`[data-ge="${g}"]:checked`)].map(x => x.dataset.e), total = (EMP[g] || []).length;
+            const empresas = !marcadas.length || marcadas.length === total ? null : marcadas;
+            if (c.checked) { const { error: e } = await sb.from('asignaciones').upsert({ usuario_id: id, grupo_id: g, empresas }); if (e) fallos++; }
+            else if (ya) { const { error: e } = await sb.from('asignaciones').delete().eq('usuario_id', id).eq('grupo_id', g); if (e) fallos++; }
+          }
         }
-      }
-      btn.disabled = false; btn.textContent = 'Guardar cambios';
-      alert(fallos ? `Se guardó con ${fallos} error(es). Revisa los permisos.` : 'Cambios guardados.');
-      if (!fallos) { el.remove(); usuarios(); }
+        btn.disabled = false; btn.textContent = 'Guardar cambios';
+        alert(fallos ? `Se guardó con ${fallos} error(es). Revisa los permisos.` : 'Cambios guardados.'); if (!fallos) usuarios('usr');
+      };
+    }
+    el.querySelector('#u_x').onclick = () => el.remove();
+    el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => usuarios(b.dataset.p));
+  }
+
+  function matriz(p, mods, perms) {
+    const mio = Object.fromEntries(perms.filter(x => x.usuario_id === p.id).map(x => [x.modulo, x]));
+    const total = ['admin_core', 'gerente_cliente'].includes(p.rol);
+    const lista = mods.filter(m => p.rol !== 'colaborador_cliente' || m.cliente);
+    const w = document.createElement('div'); w.id = 'usr'; w.style.zIndex = 9999;
+    w.innerHTML = `<div class="bx" style="max-width:640px"><div class="hd"><h2>Permisos · ${esc(p.nombre || p.email)}</h2><div><button id="m_x">Cerrar</button> <button class="pri" id="m_s"${total ? ' disabled' : ''}>Guardar</button></div></div>
+      ${total ? `<p class="note">Este rol tiene acceso total (${p.rol === 'admin_core' ? 'todo CORE' : 'vista cliente completa de sus empresas'}). Los permisos por módulo aplican a Equipo CORE y Colaborador.</p>` : '<p class="note">"Editar" incluye crear y eliminar. Inicio siempre es visible.</p>'}
+      <table><thead><tr><th>Módulo</th><th>Ver</th><th>Descargar</th><th>Editar</th></tr></thead><tbody>
+      ${lista.map(m => { const x = mio[m.id] || {}; const d = total ? ' checked disabled' : ''; return `<tr data-m="${m.id}"><td>${esc(m.nombre)} <span class="note">${esc(m.seccion)}${m.cliente ? '' : ' · solo CORE'}</span></td>
+        ${['ver', 'descargar', 'editar'].map(k => `<td><input type="checkbox" data-k="${k}"${total ? d : x[k] ? ' checked' : ''}></td>`).join('')}</tr>`; }).join('')}
+      </tbody></table><p class="note"><button id="m_all">Marcar todo</button> <button id="m_none">Quitar todo</button></p></div>`;
+    document.body.appendChild(w);
+    w.querySelector('#m_x').onclick = () => w.remove();
+    w.querySelector('#m_all').onclick = () => w.querySelectorAll('input:not([disabled])').forEach(i => (i.checked = true));
+    w.querySelector('#m_none').onclick = () => w.querySelectorAll('input:not([disabled])').forEach(i => (i.checked = false));
+    w.querySelectorAll('[data-k=editar],[data-k=descargar]').forEach(i => i.addEventListener('change', () => { if (i.checked) i.closest('tr').querySelector('[data-k=ver]').checked = true; }));
+    w.querySelector('#m_s').onclick = async () => {
+      const filas = [...w.querySelectorAll('tr[data-m]')].map(tr => ({ usuario_id: p.id, modulo: tr.dataset.m, ver: tr.querySelector('[data-k=ver]').checked, descargar: tr.querySelector('[data-k=descargar]').checked, editar: tr.querySelector('[data-k=editar]').checked }));
+      const { error: e1 } = await sb.from('permisos').delete().eq('usuario_id', p.id);
+      const activos = filas.filter(f => f.ver || f.descargar || f.editar);
+      const { error: e2 } = activos.length ? await sb.from('permisos').insert(activos) : { error: null };
+      if (e1 || e2) return alert('No se pudo guardar: ' + (e1 || e2).message);
+      w.remove(); usuarios('usr');
     };
   }
 
@@ -342,6 +431,7 @@
   /* ---------- Descargas ---------- */
   const downloads = {
     async save({ filename, data }) {
+      if (!puede(vistaActual(), 'descargar')) { alert('No tienes permiso para descargar en este módulo. Pídelo al administrador.'); return; }
       const blob = data instanceof Blob ? data : new Blob([data], { type: /\.csv$/i.test(filename) ? 'text/csv;charset=utf-8' : /\.html?$/i.test(filename) ? 'text/html;charset=utf-8' : /\.ics$/i.test(filename) ? 'text/calendar;charset=utf-8' : 'application/octet-stream' });
       const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000);
     }
@@ -352,7 +442,7 @@
     async use(nombre) {
       await LISTO;
       if (nombre === 'db') { await aplicarBase(); return db; }
-      if (nombre === 'assets') return ['gerente_cliente'].includes(S.perfil.rol) ? null : assets;
+      if (nombre === 'assets') return assets;
       if (nombre === 'downloads') return downloads;
       return null; // 'sample' (IA): fase 2
     }

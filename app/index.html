@@ -197,7 +197,7 @@ summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:n
       <select id="selMes" aria-label="Periodo"></select>
       <div class="srch" id="srch" role="button" tabindex="0" aria-label="Buscar o ir a">Buscar comprobante, proveedor o módulo<kbd>Ctrl K</kbd></div>
       <div class="rel"><button class="btn pri" id="newBtn" aria-haspopup="true">+ Nuevo</button><div class="menu" id="newMenu" hidden></div></div>
-      <button class="btn" id="simBtn" aria-pressed="false" title="Ver el sistema con datos ficticios completos">Simulación</button>
+      
       <button class="btn bell" id="bellBtn" aria-label="Alertas">Alertas<span class="bd" id="bellN" hidden></span></button>
     </header>
     <main class="wrap" id="view" tabindex="-1"></main>
@@ -674,7 +674,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-go2],[data
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.flt){st.q[t.dataset.flt]=t.value;render();return;}if(t.dataset&&t.dataset.bl){const [id,k]=t.dataset.bl.split(':');const em=empById(id);put('cfg',id,{...em,blindaje:{...(em.blindaje||{}),[k]:t.checked}});}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset&&t.dataset.q){st.q[t.dataset.q]=t.value;const pos=t.selectionStart;render();const n=document.querySelector(`[data-q="${t.dataset.q}"]`);if(n){n.focus();try{n.setSelectionRange(pos,pos);}catch(_){}}}});
 $('#srch').onclick=openPal;$('#srch').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPal();}};
-$('#bellBtn').onclick=openAlerts;$('#simBtn').onclick=()=>{if(!ready){toast('Espera a que carguen los datos.');return;}toggleSim();};$('#mnuBtn').onclick=()=>$('#side').classList.toggle('open');
+$('#bellBtn').onclick=openAlerts;($('#simBtn')||{}).onclick=()=>{if(!ready){toast('Espera a que carguen los datos.');return;}toggleSim();};$('#mnuBtn').onclick=()=>$('#side').classList.toggle('open');
 $('#newBtn').onclick=()=>{const m=$('#newMenu');m.innerHTML=NEW.map(([k,t])=>`<button data-new="${k}">${t}</button>`).join('');m.hidden=!m.hidden;};
 $('#selEmp').onchange=e=>{st.emp=e.target.value;render();};$('#selMes').onchange=e=>{st.ym=e.target.value;render();};
 

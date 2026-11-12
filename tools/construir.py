@@ -13,6 +13,10 @@ for d in o['docs']: d.update(est='Por enviar', fecha=None)
 for k in o['kpis']: k.update(vals={}, est='gris', meta='')
 o['sol'] = []; o['fugas'] = []; o['snap'] = ''
 s = src[:i] + json.dumps(o, ensure_ascii=False, separators=(',', ':')) + src[i + end:]
+# Sin modo simulación en producción: se quita el botón y su evento
+s = s.replace('<button class="btn" id="simBtn" aria-pressed="false" title="Ver el sistema con datos ficticios completos">Simulación</button>', '')
+s = s.replace("$('#simBtn').onclick=", "($('#simBtn')||{}).onclick=")
+assert 'id="simBtn"' not in s, 'No se pudo quitar el botón de simulación'
 TAGS = ('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>\n'
         '<script src="supa.js"></script>\n')
 k = s.rindex('<script>')
