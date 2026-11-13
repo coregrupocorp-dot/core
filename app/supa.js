@@ -177,6 +177,7 @@
   function abrirAdmin(p) {
     document.querySelectorAll('#side .nv').forEach(b => { const on = b.dataset.adm === p; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (p === 'imp') return importar();
+    if (p === 'sire') return paginaSire();
     usuarios(p);
   }
   function cerrarAdmin() { const el = document.getElementById('usr'); if (el && el.classList.contains('pagina')) el.remove(); document.querySelectorAll('#side [data-adm]').forEach(b => { b.classList.remove('on'); b.removeAttribute('aria-current'); }); }
@@ -230,7 +231,8 @@
             g.innerHTML = `<div class="sgl">Administración CORE</div>
               <button class="nv" data-adm="usr">${ic('ppl')}<span>Usuarios y permisos</span></button>
               <button class="nv" data-adm="emp">${ic('db')}<span>Clientes y empresas</span></button>
-              <button class="nv" data-adm="imp">${ic('doc')}<span>Importar datos</span></button>`;
+              <button class="nv" data-adm="imp">${ic('doc')}<span>Importar datos</span></button>
+              <button class="nv" data-adm="sire">${ic('tax')}<span>Conexión SUNAT</span></button>`;
             g.querySelectorAll('[data-adm]').forEach(b => b.onclick = () => abrirAdmin(b.dataset.adm));
             side.appendChild(g);
             const ab = document.getElementById('usr'); if (ab && ab.classList.contains('pagina')) { const act = /Clientes y empresas/.test(ab.textContent.slice(0, 200)) ? 'emp' : 'usr'; const b = g.querySelector(`[data-adm="${act}"]`); if (b) b.classList.add('on'); }
@@ -378,6 +380,51 @@
       const { error: e2 } = activos.length ? await sb.from('permisos').insert(activos) : { error: null };
       if (e1 || e2) return alert('No se pudo guardar: ' + (e1 || e2).message);
       w.remove(); abrirAdmin('usr');
+    };
+  }
+
+  /* ---------- Conexión SUNAT · SIRE (solo administrador) ---------- */
+  async function paginaSire() {
+    let el = document.getElementById('usr'); if (!el || !el.classList.contains('pagina')) { el = document.createElement('div'); el.id = 'usr'; el.className = 'pagina'; document.body.appendChild(el); }
+    const { data: emps } = await sb.from('registros').select('id,data').eq('grupo_id', S.grupo).eq('coleccion', 'cfg');
+    const lista = (emps || []).filter(e => e.data && /^\d{11}$/.test(e.data.ruc || '')).sort((a, b) => a.id.localeCompare(b.id));
+    const hoy = new Date(); const per = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1); const perDef = `${per.getFullYear()}${String(per.getMonth() + 1).padStart(2, '0')}`;
+    el.innerHTML = `<div class="bx" style="max-width:860px"><div class="hd"><div><div class="note" style="text-transform:uppercase;letter-spacing:.08em">Administración CORE</div><h2>Conexión SUNAT · SIRE</h2></div><div><button id="u_x">← Volver</button></div></div>
+      <p class="note">Las credenciales (client_id, client_secret, usuario secundario y su clave SOL) se guardan solo en Supabase → Edge Functions → Secrets. Esta pantalla nunca las muestra.</p>
+      <div class="fila" style="margin:12px 0"><select id="sr_r">${lista.map(e => `<option value="${esc(e.data.ruc)}">${esc(e.data.corto || e.data.razon)} · ${esc(e.data.ruc)}</option>`).join('')}</select>
+        <select id="sr_l"><option value="ventas">Registro de ventas</option><option value="compras">Registro de compras</option></select>
+        <button class="pri" id="sr_p">Probar conexión</button></div>
+      <div class="fila" style="margin:12px 0"><span class="note">Periodo (AAAAMM)</span><input id="sr_per" value="${perDef}" maxlength="6" style="padding:6px;width:90px"><button id="sr_d">Descargar propuesta del SIRE</button></div>
+      <div id="sr_o" style="margin-top:12px;font-size:14px"></div></div>`;
+    el.querySelector('#u_x').onclick = cerrarAdmin;
+    const out = el.querySelector('#sr_o'); const say = h => (out.innerHTML = h);
+    const llamar = async body => {
+      const { data, error } = await sb.functions.invoke('sire', { body: { ruc: el.querySelector('#sr_r').value, libro: el.querySelector('#sr_l').value, ...body } });
+      if (error) { let t = error.message || ''; try { const j = await error.context.json(); if (j && j.error) t = j.error; } catch (_) {} if (/Failed to send|FunctionsFetchError|404/i.test(t + (error.name || ''))) t = 'No responde la función "sire" en Supabase (Edge Functions). ' + t; throw new Error(t); }
+      if (data && data.error) throw new Error(data.error); return data;
+    };
+    el.querySelector('#sr_p').onclick = async () => {
+      say('Conectando con SUNAT…');
+      try { const r = await llamar({ accion: 'probar' }); say(`<b style="color:#047857">✓ Conexión correcta.</b> SUNAT aceptó las credenciales.<table style="margin-top:8px"><thead><tr><th>Periodo</th><th>Estado en SUNAT</th></tr></thead><tbody>${(r.periodos || []).map(p => `<tr><td>${esc(p.periodo)}</td><td>${esc(p.estado)}</td></tr>`).join('') || '<tr><td colspan="2" class="note">Sin periodos devueltos</td></tr>'}</tbody></table>`); }
+      catch (e) { say(`<b style="color:#b91c1c">No se pudo conectar.</b> ${esc(e.message)}`); }
+    };
+    el.querySelector('#sr_d').onclick = async () => {
+      const periodo = el.querySelector('#sr_per').value.trim(); if (!/^\d{6}$/.test(periodo)) return say('Escribe el periodo como AAAAMM, por ejemplo 202610.');
+      try {
+        say('Pidiendo la propuesta a SUNAT…'); const t = await llamar({ accion: 'exportar', periodo });
+        if (!t.ticket) return say('SUNAT no devolvió ticket. Respuesta: ' + esc(JSON.stringify(t.respuesta || {}).slice(0, 300)));
+        for (let i = 0; i < 30; i++) {
+          await new Promise(r => setTimeout(r, 6000));
+          const e = await llamar({ accion: 'estado', periodo, ticket: t.ticket }); say(`Ticket ${esc(t.ticket)} · ${esc(e.estado)}… (${(i + 1) * 6} s)`);
+          if (e.listo) {
+            const d = await llamar({ accion: 'descargar', periodo, nombre: e.archivo.nombre, tipo: e.archivo.tipo });
+            const bin = Uint8Array.from(atob(d.base64), c => c.charCodeAt(0)); const u = URL.createObjectURL(new Blob([bin]));
+            const a = document.createElement('a'); a.href = u; a.download = d.nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000);
+            return say(`<b style="color:#047857">✓ Descargado:</b> ${esc(d.nombre)}. Súbelo a la carpeta del RUC en el Drive (2. CONTABILIDAD) y el agente lo cargará en la próxima revisión.`);
+          }
+        }
+        say('SUNAT sigue procesando. Vuelve a intentarlo en unos minutos (el ticket ' + esc(t.ticket) + ' no se pierde).');
+      } catch (e) { say(`<b style="color:#b91c1c">No se pudo descargar.</b> ${esc(e.message)}`); }
     };
   }
 
