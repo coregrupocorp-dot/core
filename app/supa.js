@@ -288,7 +288,8 @@
         const b = el.querySelector('#nu_ok'); b.disabled = true; msg('Creando…');
         const { data, error } = await sb.functions.invoke('usuarios', { body });
         b.disabled = false;
-        if (error) { let t = error.message || ''; try { const j = await error.context.json(); if (j && j.error) t = j.error; } catch (_) {} if (/Failed to send|not found|404|FunctionsFetchError|FunctionsRelayError/i.test(t + (error.name || ''))) t = 'Falta instalar la función "usuarios" en Supabase (Edge Functions). Te guío en el chat.'; return msg('No se pudo: ' + t); }
+        if (error) { let t = error.message || ''; try { const j = await error.context.json(); if (j && j.error) t = j.error; } catch (_) {} const det = (error.name || '') + ': ' + (error.message || '') + (error.context && error.context.status ? ' (HTTP ' + error.context.status + ')' : '');
+          if (/Failed to send|not found|404|FunctionsFetchError|FunctionsRelayError/i.test(t + det)) t = 'No responde la función "usuarios" en Supabase (Edge Functions). Detalle: ' + det; return msg('No se pudo: ' + t); }
         if (data && data.error) return msg('No se pudo: ' + data.error);
         alert(body.modo === 'clave' ? `Usuario creado. Ya puede entrar con ${body.email} y la contraseña temporal.` : `Invitación enviada a ${body.email}. Revisa también la carpeta de spam.`);
         usuarios('usr');
