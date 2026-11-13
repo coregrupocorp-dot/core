@@ -25,8 +25,6 @@
   #acc button{width:100%;margin-top:16px;padding:11px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;font-size:15px;cursor:pointer}
   #acc button.sec{background:#e2e8f0;color:#0f172a;margin-top:8px}#acc .err{color:#b91c1c;font-size:13px;min-height:18px;margin-top:8px}
   #acc .lk{background:none;color:#1d4ed8;width:auto;padding:0;margin-top:12px;font-size:13px}
-  #ses{position:fixed;right:12px;bottom:12px;z-index:900;background:#0f172a;color:#e2e8f0;border-radius:999px;padding:6px 8px 6px 14px;font-size:12px;display:flex;gap:8px;align-items:center;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:calc(100vw - 24px)}
-  #ses b{color:#fff;font-weight:600}#ses button{background:#1e293b;color:#e2e8f0;border:0;border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer}
   #usr{position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.55);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto}
   #usr .bx{background:#fff;color:#0f172a;border-radius:14px;max-width:980px;width:100%;padding:20px}
   #usr table{width:100%;border-collapse:collapse;font-size:13px}#usr th,#usr td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}
@@ -34,6 +32,14 @@
   #usr .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}#usr h2{margin:0;font-size:18px}
   #usr button{padding:7px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}#usr button.pri{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
   #usr .note{color:#64748b;font-size:12px}
+  #usr.pagina{position:fixed;top:0;right:0;bottom:0;left:var(--admL,236px);z-index:40;background:var(--bg,#f1f5f9);padding:28px 32px;align-items:flex-start;justify-content:flex-start}
+  #usr.pagina .bx{max-width:1200px;box-shadow:0 1px 3px rgba(15,23,42,.06);border:1px solid var(--line,#e2e8f0)}
+  @media (max-width:820px){#usr.pagina{left:0;padding:16px}}
+  #umBtn{gap:8px;padding:4px 10px 4px 4px}#um .um-av{width:28px;height:28px;border-radius:50%;background:var(--side-on,#1B4CF0);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+  #um .um-tx{display:flex;flex-direction:column;line-height:1.15;text-align:left}#um .um-tx b{font-size:12.5px;max-width:170px;overflow:hidden;text-overflow:ellipsis}#um .um-tx small{font-size:11px;opacity:.65}
+  @media (max-width:1100px){#um .um-tx{display:none}}
+  #umMenu{min-width:260px}#umMenu .um-hd{padding:8px 10px 10px;border-bottom:1px solid var(--line,#e2e8f0);margin-bottom:4px;display:flex;flex-direction:column;gap:2px}#umMenu .um-hd small{opacity:.65;font-size:12px}
+  #umMenu button{display:flex;justify-content:space-between;gap:8px;width:100%}#umMenu button small{opacity:.6}#umMenu .um-out{color:#b91c1c}
   #usr .fila{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:flex-start;text-align:left}#usr .fila>*{flex:0 0 auto;margin:0;display:inline-flex;align-items:center;gap:4px}#usr .fila input[type=checkbox],#usr .fila input[type=radio]{width:auto}`;
   document.head.appendChild(css);
 
@@ -145,17 +151,36 @@
 
   function barra() {
     const g = S.grupos.find(x => x.id === S.grupo) || {};
-    const el = document.createElement('div'); el.id = 'ses';
-    el.innerHTML = `<span><b>${esc(g.nombre || S.grupo)}</b> · ${esc(S.perfil.nombre || S.user.email)} · ${esc(ROLES[S.perfil.rol] || '')}</span>
-      ${S.grupos.length > 1 || S.perfil.rol === 'admin_core' ? '<button id="s_g">Cambiar cliente</button>' : ''}
-      ${S.perfil.rol === 'admin_core' ? `<button id="s_v" title="Cambia entre lo que ve CORE y lo que ve el cliente">${S.vistaCliente ? 'Vista cliente' : 'Vista CORE'}</button><button id="s_u">Autorizaciones</button><button id="s_i">Importar</button>` : ''}<button id="s_o">Salir</button>`;
-    document.body.appendChild(el);
-    const sg = el.querySelector('#s_g'); if (sg) sg.onclick = () => { try { localStorage.removeItem('core.grupo'); } catch (_) {} location.reload(); };
-    const su = el.querySelector('#s_u'); if (su) su.onclick = () => usuarios('usr');
-    const si = el.querySelector('#s_i'); if (si) si.onclick = importar;
-    const sv = el.querySelector('#s_v'); if (sv) sv.onclick = () => { try { localStorage.setItem('core.vista', S.vistaCliente ? 'core' : 'cliente'); } catch (_) {} location.reload(); };
-    el.querySelector('#s_o').onclick = salir;
+    const nom = S.perfil.nombre || S.user.email;
+    const ini = (nom.replace(/@.*/, '').split(/[\s._-]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('') || 'U').toUpperCase();
+    const top = document.querySelector('header.top'); if (!top) return;
+    const w = document.createElement('div'); w.className = 'rel'; w.id = 'um';
+    w.innerHTML = `<button class="btn" id="umBtn" aria-haspopup="true" title="${esc(nom)}"><span class="um-av">${esc(ini)}</span><span class="um-tx"><b>${esc(nom)}</b><small>${esc(g.nombre || S.grupo)} · ${esc(ROLES[S.perfil.rol] || '')}</small></span></button>
+      <div class="menu" id="umMenu" hidden>
+        <div class="um-hd"><b>${esc(nom)}</b><small>${esc(S.user.email)}</small><small>${esc(ROLES[S.perfil.rol] || '')}${S.perfil.rol === 'admin_core' ? ' · ' + (S.vistaCliente ? 'viendo como cliente' : 'vista CORE') : ''}</small></div>
+        ${S.grupos.length > 1 || S.perfil.rol === 'admin_core' ? `<button data-um="cliente">Cambiar cliente <small>${esc(g.nombre || '')}</small></button>` : ''}
+        ${S.perfil.rol === 'admin_core' ? `<button data-um="vista">${S.vistaCliente ? 'Volver a vista CORE' : 'Ver como cliente'}</button>` : ''}
+        <button data-um="salir" class="um-out">Salir</button>
+      </div>`;
+    top.appendChild(w);
+    const m = w.querySelector('#umMenu');
+    w.querySelector('#umBtn').onclick = e => { e.stopPropagation(); m.hidden = !m.hidden; };
+    document.addEventListener('click', e => { if (!w.contains(e.target)) m.hidden = true; });
+    m.querySelectorAll('[data-um]').forEach(b => b.onclick = () => {
+      const k = b.dataset.um;
+      if (k === 'cliente') { try { localStorage.removeItem('core.grupo'); } catch (_) {} location.reload(); }
+      if (k === 'vista') { try { localStorage.setItem('core.vista', S.vistaCliente ? 'core' : 'cliente'); } catch (_) {} location.reload(); }
+      if (k === 'salir') salir();
+    });
   }
+  // Páginas del módulo "Administración CORE" (se muestran en el área principal)
+  function abrirAdmin(p) {
+    document.querySelectorAll('#side .nv').forEach(b => { const on = b.dataset.adm === p; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    if (p === 'imp') return importar();
+    usuarios(p);
+  }
+  function cerrarAdmin() { const el = document.getElementById('usr'); if (el && el.classList.contains('pagina')) el.remove(); document.querySelectorAll('#side [data-adm]').forEach(b => { b.classList.remove('on'); b.removeAttribute('aria-current'); }); }
+
 
   /* ---------- Autorizaciones: qué módulos ve, descarga y edita cada usuario ---------- */
   async function cargarAcceso() {
@@ -185,8 +210,8 @@
     css2.textContent = `#simBtn{display:none!important}
       @media (min-width:821px){body.side-min .app{grid-template-columns:64px 1fr}body.side-min .side .sgl,body.side-min .side .nv span,body.side-min .side .brand span{display:none}
       body.side-min .side .nv{justify-content:center;padding:9px 0}body.side-min .side .brand b{font-size:12px;letter-spacing:.12em;text-align:center}}
-      #sideTg{margin-top:auto;display:flex;align-items:center;gap:10px;border:0;background:none;color:inherit;opacity:.8;padding:10px;border-radius:9px;cursor:pointer;font:inherit;font-size:13px}
-      #sideTg:hover{opacity:1;background:rgba(255,255,255,.08)}body.side-min #sideTg{justify-content:center}body.side-min #sideTg span{display:none}
+      #sideFt{margin-top:auto;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}#sideFt .nv{opacity:.85}#sideFt .nv:hover{opacity:1}
+      body.side-min #usr.pagina{left:64px}
       @media (max-width:820px){#sideTg{display:none}}
       body.solo-lectura #newBtn,body.solo-lectura #dwS,body.solo-lectura #dwDel{display:none!important}`;
     document.head.appendChild(css2);
@@ -196,14 +221,27 @@
       if (ocupado) return; ocupado = true;
       try {
         document.querySelectorAll('#side [data-go]').forEach(b => { if (!puede(b.dataset.go, 'ver')) b.remove(); });
-        document.querySelectorAll('#side .sgl').forEach(g => { let n = g.nextElementSibling; let hay = false; while (n && !n.classList.contains('sgl')) { if (n.dataset && n.dataset.go) hay = true; n = n.nextElementSibling; } if (!hay) g.remove(); });
+        document.querySelectorAll('#side .sgl').forEach(g => { if (g.closest('#admG')) return; let n = g.nextElementSibling; let hay = false; while (n && !n.classList.contains('sgl')) { if (n.dataset && n.dataset.go) hay = true; n = n.nextElementSibling; } if (!hay) g.remove(); });
         const side = document.getElementById('side');
-        if (side && !document.getElementById('sideTg')) {
-          const t = document.createElement('button'); t.id = 'sideTg'; t.type = 'button';
-          t.innerHTML = '<b aria-hidden="true">⇤</b><span>Contraer menú</span>';
+        if (side && !document.getElementById('sideFt')) {
+          const ic = n => { try { return svg(n); } catch (_) { return ''; } }; // eslint-disable-line no-undef
+          if (S.perfil.rol === 'admin_core') {
+            const g = document.createElement('div'); g.id = 'admG';
+            g.innerHTML = `<div class="sgl">Administración CORE</div>
+              <button class="nv" data-adm="usr">${ic('ppl')}<span>Usuarios y permisos</span></button>
+              <button class="nv" data-adm="emp">${ic('db')}<span>Clientes y empresas</span></button>
+              <button class="nv" data-adm="imp">${ic('doc')}<span>Importar datos</span></button>`;
+            g.querySelectorAll('[data-adm]').forEach(b => b.onclick = () => abrirAdmin(b.dataset.adm));
+            side.appendChild(g);
+            const ab = document.getElementById('usr'); if (ab && ab.classList.contains('pagina')) { const act = /Clientes y empresas/.test(ab.textContent.slice(0, 200)) ? 'emp' : 'usr'; const b = g.querySelector(`[data-adm="${act}"]`); if (b) b.classList.add('on'); }
+          }
+          const ft = document.createElement('div'); ft.id = 'sideFt';
+          ft.innerHTML = `<button class="nv" id="sideOut" type="button"><b aria-hidden="true" style="width:18px;text-align:center">⏻</b><span>Salir</span></button>
+            <button class="nv" id="sideTg" type="button"><b aria-hidden="true" style="width:18px;text-align:center">${document.body.classList.contains('side-min') ? '⇥' : '⇤'}</b><span>Contraer menú</span></button>`;
+          ft.querySelector('#sideOut').onclick = salir;
+          const t = ft.querySelector('#sideTg');
           t.onclick = () => { const min = document.body.classList.toggle('side-min'); try { localStorage.setItem('core.menu', min ? 'min' : ''); } catch (_) {} t.querySelector('b').textContent = min ? '⇥' : '⇤'; t.title = min ? 'Desplegar menú' : 'Contraer menú'; };
-          if (document.body.classList.contains('side-min')) { t.querySelector('b').textContent = '⇥'; t.title = 'Desplegar menú'; }
-          side.appendChild(t);
+          side.appendChild(ft);
         }
         const v = vistaActual();
         if (!puede(v, 'ver')) { const primero = document.querySelector('#side [data-go]'); if (primero) primero.click(); }
@@ -212,7 +250,7 @@
     };
     new MutationObserver(aplicar).observe(document.body, { childList: true, subtree: true });
     aplicar();
-    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-go]'); if (b && !puede(b.dataset.go, 'ver')) { e.stopPropagation(); e.preventDefault(); } }, true);
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-go]'); if (b && !puede(b.dataset.go, 'ver')) { e.stopPropagation(); e.preventDefault(); return; } if (b) cerrarAdmin(); }, true);
   }
 
   /* ---------- Maestro de autorizaciones (solo administrador CORE) ---------- */
@@ -226,8 +264,8 @@
     const EMP = {}; (emps || []).forEach(e => (EMP[e.grupo_id] || (EMP[e.grupo_id] = [])).push(e)); Object.values(EMP).forEach(l => l.sort((a, b) => a.id.localeCompare(b.id)));
     const nomEmp = e => (e.data && (e.data.corto || e.data.razon)) || e.id;
     const asigDe = (u, g) => (asig || []).find(a => a.usuario_id === u && a.grupo_id === g);
-    const el = document.getElementById('usr') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'usr' }));
-    const cab = `<div class="hd"><h2>Maestro de autorizaciones</h2><div><button data-p="usr"${pest === 'usr' ? ' class="pri"' : ''}>Usuarios</button> <button data-p="emp"${pest === 'emp' ? ' class="pri"' : ''}>Clientes y empresas</button> <button id="u_x">Cerrar</button></div></div>`;
+    let el = document.getElementById('usr'); if (!el || !el.classList.contains('pagina')) { el = document.createElement('div'); el.id = 'usr'; el.className = 'pagina'; document.body.appendChild(el); }
+    const cab = `<div class="hd"><div><div class="note" style="text-transform:uppercase;letter-spacing:.08em">Administración CORE</div><h2>${pest === 'emp' ? 'Clientes y empresas' : 'Usuarios y permisos'}</h2></div><div><button id="u_x">← Volver</button></div></div>`;
     if (pest === 'emp') {
       el.innerHTML = `<div class="bx">${cab}
         <p class="note">Un <b>cliente</b> agrupa una o varias empresas (RUC). Los usuarios se vinculan al cliente y, si quieres, solo a algunas de sus empresas.</p>
@@ -235,12 +273,12 @@
           <table><thead><tr><th>Código</th><th>RUC</th><th>Razón social</th><th>Nombre corto</th><th>Régimen</th></tr></thead><tbody>
           ${(EMP[g.id] || []).map(e => `<tr><td>${esc(e.id)}</td><td>${esc(e.data.ruc || '')}</td><td>${esc(e.data.razon || '')}</td><td>${esc(e.data.corto || '')}</td><td>${esc(e.data.regT || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="note">Sin empresas todavía.</td></tr>'}
           </tbody></table>
-          <div class="chk" style="margin-top:8px;align-items:center"><input data-ne="${esc(g.id)}" data-f="ruc" placeholder="RUC (11 dígitos)" maxlength="11" style="padding:6px;width:130px">
+          <div class="fila" style="margin-top:8px;align-items:center"><input data-ne="${esc(g.id)}" data-f="ruc" placeholder="RUC (11 dígitos)" maxlength="11" style="padding:6px;width:130px">
           <input data-ne="${esc(g.id)}" data-f="razon" placeholder="Razón social" style="padding:6px;width:240px"><input data-ne="${esc(g.id)}" data-f="corto" placeholder="Nombre corto" style="padding:6px;width:140px">
           <select data-ne="${esc(g.id)}" data-f="regT" style="padding:6px"><option>RMT</option><option>RG</option><option>RER</option><option>NRUS</option></select>
           <button class="pri" data-addemp="${esc(g.id)}">+ Agregar empresa</button></div>`).join('')}
         <h3 style="margin:22px 0 6px">Nuevo cliente</h3>
-        <div class="chk" style="align-items:center"><input id="ng_n" placeholder="Nombre (ej. Grupo Andino)" style="padding:6px;width:220px"><input id="ng_i" placeholder="código (ej. graos)" style="padding:6px;width:140px"><button class="pri" id="ng_ok">+ Crear cliente</button></div></div>`;
+        <div class="fila" style="align-items:center"><input id="ng_n" placeholder="Nombre (ej. Grupo Andino)" style="padding:6px;width:220px"><input id="ng_i" placeholder="código (ej. graos)" style="padding:6px;width:140px"><button class="pri" id="ng_ok">+ Crear cliente</button></div></div>`;
       el.querySelectorAll('[data-addemp]').forEach(b => b.onclick = async () => {
         const g = b.dataset.addemp, v = f => (el.querySelector(`[data-ne="${g}"][data-f="${f}"]`).value || '').trim();
         const ruc = v('ruc'), razon = v('razon'); if (!RUC_OK(ruc)) return alert('El RUC no es válido (revisa los 11 dígitos).'); if (!razon) return alert('Escribe la razón social.');
@@ -248,12 +286,12 @@
         let cod = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find(c => !usados.includes(c)) || ('E' + Date.now().toString(36));
         const data = { id: cod, ruc, razon, corto: v('corto') || razon, regT: v('regT') || 'RMT', regL: 'GEN', giro: '', destino: true };
         const { error } = await sb.from('registros').insert({ grupo_id: g, coleccion: 'cfg', id: cod, data });
-        if (error) return alert('No se pudo crear: ' + error.message); usuarios('emp');
+        if (error) return alert('No se pudo crear: ' + error.message); abrirAdmin('emp');
       });
       el.querySelector('#ng_ok').onclick = async () => {
         const nombre = el.querySelector('#ng_n').value.trim(), id = el.querySelector('#ng_i').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
         if (!nombre || !id) return alert('Completa nombre y código.');
-        const { error } = await sb.from('grupos').insert({ id, nombre }); if (error) return alert('No se pudo crear: ' + error.message); usuarios('emp');
+        const { error } = await sb.from('grupos').insert({ id, nombre }); if (error) return alert('No se pudo crear: ' + error.message); abrirAdmin('emp');
       };
     } else {
       const fila = p => `<tr data-u="${p.id}"><td><b>${esc(p.email)}</b><br><input data-f="nombre" value="${esc(p.nombre)}" placeholder="Nombre" style="margin-top:4px;padding:4px;width:150px"></td>
@@ -292,7 +330,7 @@
           if (/Failed to send|not found|404|FunctionsFetchError|FunctionsRelayError/i.test(t + det)) t = 'No responde la función "usuarios" en Supabase (Edge Functions). Detalle: ' + det; return msg('No se pudo: ' + t); }
         if (data && data.error) return msg('No se pudo: ' + data.error);
         alert(body.modo === 'clave' ? `Usuario creado. Ya puede entrar con ${body.email} y la contraseña temporal.` : `Invitación enviada a ${body.email}. Revisa también la carpeta de spam.`);
-        usuarios('usr');
+        abrirAdmin('usr');
       };
       el.querySelectorAll('[data-mat]').forEach(b => b.onclick = () => matriz((perfiles || []).find(p => p.id === b.dataset.mat), mods || [], perms || []));
       el.querySelector('#u_s').onclick = async () => {
@@ -311,11 +349,10 @@
           }
         }
         btn.disabled = false; btn.textContent = 'Guardar cambios';
-        alert(fallos ? `Se guardó con ${fallos} error(es). Revisa los permisos.` : 'Cambios guardados.'); if (!fallos) usuarios('usr');
+        alert(fallos ? `Se guardó con ${fallos} error(es). Revisa los permisos.` : 'Cambios guardados.'); if (!fallos) abrirAdmin('usr');
       };
     }
-    el.querySelector('#u_x').onclick = () => el.remove();
-    el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => usuarios(b.dataset.p));
+    el.querySelector('#u_x').onclick = cerrarAdmin;
   }
 
   function matriz(p, mods, perms) {
@@ -340,20 +377,21 @@
       const activos = filas.filter(f => f.ver || f.descargar || f.editar);
       const { error: e2 } = activos.length ? await sb.from('permisos').insert(activos) : { error: null };
       if (e1 || e2) return alert('No se pudo guardar: ' + (e1 || e2).message);
-      w.remove(); usuarios('usr');
+      w.remove(); abrirAdmin('usr');
     };
   }
 
   /* ---------- Importar datos de un cliente (solo administrador) ---------- */
   function importar() {
     const g = S.grupos.find(x => x.id === S.grupo) || {};
-    const el = pantalla(`<h1>Importar datos</h1><p>Cliente actual: <b>${esc(g.nombre || S.grupo)}</b>. Elige el archivo de migración que te entregó CORE (.json).</p>
-      <p>Los registros con el mismo identificador se actualizan; no se borra nada.</p>
-      <input id="i_f" type="file" accept=".json,application/json">
-      <button id="i_go">Importar</button><button class="sec" id="i_x">Cancelar</button>
-      <div class="err" id="i_err" style="color:inherit"></div>`);
+    let el = document.getElementById('usr'); if (!el || !el.classList.contains('pagina')) { el = document.createElement('div'); el.id = 'usr'; el.className = 'pagina'; document.body.appendChild(el); }
+    el.innerHTML = `<div class="bx" style="max-width:720px"><div class="hd"><div><div class="note" style="text-transform:uppercase;letter-spacing:.08em">Administración CORE</div><h2>Importar datos</h2></div><div><button id="i_x">← Volver</button></div></div>
+      <p>Cliente actual: <b>${esc(g.nombre || S.grupo)}</b>. Elige el archivo de migración o de actualización que preparó CORE (.json).</p>
+      <p class="note">Los registros con el mismo identificador se actualizan; no se borra nada. Si se corta, vuelve a importar el mismo archivo: no se duplica.</p>
+      <div class="fila" style="margin-top:12px"><input id="i_f" type="file" accept=".json,application/json"><button class="pri" id="i_go">Importar</button></div>
+      <p class="note" id="i_err" style="font-size:14px;color:#0f172a;margin-top:12px"></p></div>`;
     const msg = t => (el.querySelector('#i_err').textContent = t);
-    el.querySelector('#i_x').onclick = () => location.reload();
+    el.querySelector('#i_x').onclick = cerrarAdmin;
     el.querySelector('#i_go').onclick = async () => {
       const f = el.querySelector('#i_f').files[0]; if (!f) return msg('Elige el archivo primero.');
       let j; try { j = JSON.parse(await f.text()); } catch (_) { return msg('El archivo no es un JSON válido.'); }
