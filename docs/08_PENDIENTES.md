@@ -1,0 +1,59 @@
+# 08 · Pendientes, deuda técnica y riesgos
+
+Prioridad: 🔴 bloquea el uso · 🟠 importante · 🟢 mejora.
+
+## 1. Para que los clientes entren (inmediato)
+| # | Pendiente | Prioridad | Detalle |
+| --- | --- | --- | --- |
+| 1.1 | Desplegar la Edge Function **`usuarios`** con ese nombre | 🔴 | Se desplegó como "quick-task"; hay que borrarla y crearla de nuevo |
+| 1.2 | Quitar la **protección de Netlify** | 🔴 | Project configuration → Access & security → Public. Hoy solo entran cuentas de Netlify |
+| 1.3 | Corregir el nombre de la administradora | 🟢 | Su perfil tiene un correo como nombre |
+| 1.4 | Probar un usuario gerente limitado a 1 empresa | 🔴 | Comprobar en incógnito que no vea las otras |
+
+## 2. Dominio, hosting y correo
+| # | Pendiente | Prioridad | Detalle |
+| --- | --- | --- | --- |
+| 2.1 | Comprar el dominio de CORE | 🟠 | `.pe` con un registrador acreditado ante NIC.pe o `.com` con cualquier registrador. Hoy se usa `core-gestion.netlify.app` |
+| 2.2 | Conectar el dominio a Netlify | 🟠 | Netlify → Domain management → Add domain → DNS (Netlify DNS o CNAME) → HTTPS automático |
+| 2.3 | Actualizar URLs en Supabase | 🟠 | Authentication → URL Configuration: Site URL y Redirect URLs (`https://<dominio>/**`) |
+| 2.4 | Correo propio para invitaciones | 🟠 | Supabase usa un remitente genérico con pocos envíos por hora. Configurar SMTP propio (Authentication → SMTP) con `notificaciones@<dominio>` |
+| 2.5 | Revisar planes | 🟠 | Supabase gratuito puede pausar proyectos inactivos y tiene límites de respaldo y tamaño; Netlify gratuito tiene límites de uso. Confirmar en las páginas de precios antes del segundo cliente |
+| 2.6 | Dominio "ecreea" | 🟢 | Decidir si se redirige al nuevo dominio o se da de baja |
+
+## 3. Integraciones
+| # | Pendiente | Prioridad | Detalle |
+| --- | --- | --- | --- |
+| 3.1 | SIRE: probar descarga real de propuesta (ventas y compras) | 🟠 | El endpoint de compras no está validado |
+| 3.2 | SIRE: conectar Jeni y Cerro | 🟠 | Usuario secundario + credencial de Gestión + 4 secrets por RUC. Falta el usuario secundario de Cerro |
+| 3.3 | SIRE automático | 🟠 | Que la ingesta use la propuesta del SIRE en vez de archivos subidos (elimina el error "ventas que son compras") |
+| 3.4 | Avisos Electrónicos de Cerro | 🟠 | Afiliar `core.grupocorp@gmail.com` |
+| 3.5 | Consulta de validez de comprobantes | 🟢 | Ya existe la credencial "CORE" en Consulta de Validez; validar facturas de proveedores |
+| 3.6 | Agentes con escritura directa | 🟢 | Hoy dejan archivos para importar. Evaluar un usuario técnico con permisos mínimos o Edge Functions programadas |
+| 3.7 | Credencial de Gavipo | 🟠 | La clave de la app SIRE del RUC de Noe (registrada por el proveedor Gavipo) se expuso en capturas; coordinar su regeneración y actualizar el secret |
+
+## 4. Producto (funcional)
+| # | Pendiente | Prioridad |
+| --- | --- | --- |
+| 4.1 | Libros obligatorios según régimen en Contabilidad (RMT ≤300 UIT: RV, RC, Diario simplificado; 300–500: + Diario y Mayor; 500–1700: + Inventarios y Balances; RER: RV y RC) | 🟠 |
+| 4.2 | Plan contable a 5 dígitos según PCGE oficial (necesita el documento oficial) | 🟠 |
+| 4.3 | Conciliador por saldos (proveedores por mes, clientes con factura, boletas agregadas) | 🟠 |
+| 4.4 | Funciones de IA (fase 2): requiere llave de API propia en una Edge Function; hoy `sample` devuelve null | 🟢 |
+| 4.5 | Lista de control mensual por empresa (qué documentos llegaron) | 🟢 |
+
+## 5. Deuda técnica
+| # | Tema | Riesgo | Propuesta |
+| --- | --- | --- | --- |
+| 5.1 | `index.html` de 415 KB en un archivo | Difícil de mantener y revisar | Separar en módulos JS por vista sin cambiar comportamiento |
+| 5.2 | Se cargan todos los registros del grupo al entrar (~8 MB, 35 mil filas) | Lento con más clientes y meses | Carga por empresa/mes bajo demanda; índices sobre `data->>'emp'` y fecha |
+| 5.3 | `supa.js` modifica la interfaz con `MutationObserver` | Frágil ante cambios del HTML | Integrar permisos y menú dentro de `render()` |
+| 5.4 | Sin entorno de pruebas | Cada push va a producción | Proyecto Supabase de pruebas + sitio de previsualización por rama |
+| 5.5 | Sin pruebas automáticas | Regresiones silenciosas | Pruebas de RLS en SQL y pruebas de interfaz con Playwright |
+| 5.6 | Adjuntos protegidos por grupo, no por empresa | Un usuario limitado a B podría abrir un adjunto de A si tiene la ruta | Guardar en `grupo/empresa/…` y política por empresa |
+| 5.7 | "Descargar" solo se controla en pantalla | Quien ve puede copiar | Aceptado; documentado |
+| 5.8 | Datos de negocio en JSON sin esquema | Errores de tipeo en campos | Validación por colección al importar |
+| 5.9 | Columnas v1 (`areas`, `coleccion_area`, `puede_ver/puede_editar`) sin uso | Confusión | Retirar en un script 00N |
+| 5.10 | Respaldos | Pérdida de datos | Exportación periódica de `registros` a almacenamiento privado (sin pasar por GitHub) |
+
+## 6. Cumplimiento
+- Ley 29733 (datos personales): evaluar inscripción del banco de datos ante la Autoridad Nacional de Protección de Datos Personales, cláusula de tratamiento de datos en el contrato con clientes y registro de accesos.
+- Autorización escrita de cada cliente para usar su credencial SIRE y su usuario secundario.

@@ -1,4 +1,7 @@
-# CORE · Plataforma de gestión empresarial
+# CORE · Plataforma de gestión
+
+**Documentación completa para desarrolladores: [`docs/00_LEEME.md`](docs/00_LEEME.md).**
+
 
 ERP con indicadores, cumplimiento tributario, legal y operaciones para los clientes de CORE (Perú).
 

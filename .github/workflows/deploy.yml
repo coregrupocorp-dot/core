@@ -26,6 +26,8 @@ jobs:
           else
             echo "ok=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Verificar que no haya datos de clientes ni secretos
+        run: python3 tools/verificar.py
       - name: Verificar que el servidor de Supabase existe
         run: |
           URL=$(grep -o "https://[a-z0-9]*\.supabase\.co" app/supa.js | head -1)

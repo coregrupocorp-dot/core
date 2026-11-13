@@ -12,3 +12,7 @@ data/
 node_modules/
 .netlify/
 .DS_Store
+
+# Python
+__pycache__/
+*.pyc

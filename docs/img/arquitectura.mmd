@@ -1,0 +1,39 @@
+flowchart LR
+  subgraph U[Usuarios]
+    A[Administrador CORE]
+    E[Equipo CORE]
+    G[Gerente / Colaborador del cliente]
+  end
+  subgraph N[Netlify · core-gestion.netlify.app]
+    H[app/index.html<br/>módulos de la plataforma]
+    S[app/supa.js<br/>login, roles, adaptador de datos]
+  end
+  subgraph SB[Supabase · proyecto core · sa-east-1]
+    AU[Auth<br/>correo + contraseña / enlace]
+    DB[(Postgres<br/>registros + RLS)]
+    ST[(Storage<br/>bucket archivos)]
+    F1[Edge Function<br/>usuarios]
+    F2[Edge Function<br/>sire]
+    SE[Secrets<br/>llave secreta, SIRE_RUC_*]
+  end
+  GH[GitHub<br/>coregrupocorp-dot/core] -->|push a main · GitHub Actions| N
+  U --> H
+  H --> S
+  S --> AU
+  S --> DB
+  S --> ST
+  S -->|solo admin| F1
+  S -->|solo admin| F2
+  F1 --> AU
+  F2 -->|token OAuth| SUNAT[SUNAT<br/>API SIRE]
+  SE -.-> F1
+  SE -.-> F2
+  subgraph AG[Agentes programados de Claude]
+    V[Vigía SUNAT<br/>L-S 7:40 y 15:40]
+    SY[Sincronizador Drive<br/>lun y jue 18:47]
+  end
+  GM[Gmail CORE<br/>Avisos Electrónicos] --> V
+  DR[Google Drive<br/>01_CLIENTES por RUC] --> SY
+  SY -->|archivo de actualización| C[00_CORE_SYNC]
+  C -->|Importar datos · manual| S
+  V -->|archivo / registro| C
