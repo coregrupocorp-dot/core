@@ -22,3 +22,15 @@ ERP con indicadores, cumplimiento tributario, legal y operaciones para los clien
 
 ## Publicación
 Cada cambio que entra a `main` se publica solo en Netlify (`.github/workflows/deploy.yml`). Las llaves viven como secretos del repositorio: `NETLIFY_AUTH_TOKEN` (vence cada 90 días; renovar en Netlify → User settings → Applications) y `NETLIFY_SITE_ID`.
+
+## Ingesta desde el Drive (`ingesta/`)
+Convierte lo que el cliente sube al Drive (SIRE de compras y ventas, PDT 621, estados de cuenta BCP/BBVA/Interbank/Confianza)
+en un archivo de actualización que se carga en **Administración CORE → Importar datos**.
+
+```
+python3 -m ingesta.procesar --entrada CARPETA --config CONFIG.json --salida ACTUALIZACION.json --reporte REPORTE.md
+```
+- `CARPETA`: una subcarpeta por RUC con los archivos descargados.
+- `CONFIG.json`: vive en el Drive del cliente (carpeta `00_CORE_SYNC`), **nunca en este repositorio**.
+- Detecta archivos en la carpeta de otro RUC, archivos con nombre de ventas que contienen compras, y estados de cuenta cuyos saldos no cuadran.
+- Los identificadores son estables: volver a procesar el mismo archivo no duplica registros.
