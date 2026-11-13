@@ -1,44 +1,44 @@
 # 08 · Pendientes, deuda técnica y riesgos
 
-Prioridad: 🔴 bloquea el uso · 🟠 importante · 🟢 mejora.
+Prioridad: **Crítica** = bloquea el uso · **Alta** = importante · **Media** = mejora.
 
 ## 1. Para que los clientes entren (inmediato)
 | # | Pendiente | Prioridad | Detalle |
 | --- | --- | --- | --- |
-| 1.1 | Desplegar la Edge Function **`usuarios`** con ese nombre | 🔴 | Se desplegó como "quick-task"; hay que borrarla y crearla de nuevo |
-| 1.2 | Quitar la **protección de Netlify** | 🔴 | Project configuration → Access & security → Public. Hoy solo entran cuentas de Netlify |
-| 1.3 | Corregir el nombre de la administradora | 🟢 | Su perfil tiene un correo como nombre |
-| 1.4 | Probar un usuario gerente limitado a 1 empresa | 🔴 | Comprobar en incógnito que no vea las otras |
+| 1.1 | Desplegar la Edge Function **`usuarios`** con ese nombre | Crítica | Se desplegó como "quick-task"; hay que borrarla y crearla de nuevo |
+| 1.2 | Quitar la **protección de Netlify** | Crítica | Project configuration → Access & security → Public. Hoy solo entran cuentas de Netlify |
+| 1.3 | Corregir el nombre de la administradora | Media | Su perfil tiene un correo como nombre |
+| 1.4 | Probar un usuario gerente limitado a 1 empresa | Crítica | Comprobar en incógnito que no vea las otras |
 
 ## 2. Dominio, hosting y correo
 | # | Pendiente | Prioridad | Detalle |
 | --- | --- | --- | --- |
-| 2.1 | Comprar el dominio de CORE | 🟠 | `.pe` con un registrador acreditado ante NIC.pe o `.com` con cualquier registrador. Hoy se usa `core-gestion.netlify.app` |
-| 2.2 | Conectar el dominio a Netlify | 🟠 | Netlify → Domain management → Add domain → DNS (Netlify DNS o CNAME) → HTTPS automático |
-| 2.3 | Actualizar URLs en Supabase | 🟠 | Authentication → URL Configuration: Site URL y Redirect URLs (`https://<dominio>/**`) |
-| 2.4 | Correo propio para invitaciones | 🟠 | Supabase usa un remitente genérico con pocos envíos por hora. Configurar SMTP propio (Authentication → SMTP) con `notificaciones@<dominio>` |
-| 2.5 | Revisar planes | 🟠 | Supabase gratuito puede pausar proyectos inactivos y tiene límites de respaldo y tamaño; Netlify gratuito tiene límites de uso. Confirmar en las páginas de precios antes del segundo cliente |
-| 2.6 | Dominio "ecreea" | 🟢 | Decidir si se redirige al nuevo dominio o se da de baja |
+| 2.1 | Comprar el dominio de CORE | Alta | `.pe` con un registrador acreditado ante NIC.pe o `.com` con cualquier registrador. Hoy se usa `core-gestion.netlify.app` |
+| 2.2 | Conectar el dominio a Netlify | Alta | Netlify → Domain management → Add domain → DNS (Netlify DNS o CNAME) → HTTPS automático |
+| 2.3 | Actualizar URLs en Supabase | Alta | Authentication → URL Configuration: Site URL y Redirect URLs (`https://<dominio>/**`) |
+| 2.4 | Correo propio para invitaciones | Alta | Supabase usa un remitente genérico con pocos envíos por hora. Configurar SMTP propio (Authentication → SMTP) con `notificaciones@<dominio>` |
+| 2.5 | Revisar planes | Alta | Supabase gratuito puede pausar proyectos inactivos y tiene límites de respaldo y tamaño; Netlify gratuito tiene límites de uso. Confirmar en las páginas de precios antes del segundo cliente |
+| 2.6 | Dominio "ecreea" | Media | Decidir si se redirige al nuevo dominio o se da de baja |
 
 ## 3. Integraciones
 | # | Pendiente | Prioridad | Detalle |
 | --- | --- | --- | --- |
-| 3.1 | SIRE: probar descarga real de propuesta (ventas y compras) | 🟠 | El endpoint de compras no está validado |
-| 3.2 | SIRE: conectar Jeni y Cerro | 🟠 | Usuario secundario + credencial de Gestión + 4 secrets por RUC. Falta el usuario secundario de Cerro |
-| 3.3 | SIRE automático | 🟠 | Que la ingesta use la propuesta del SIRE en vez de archivos subidos (elimina el error "ventas que son compras") |
-| 3.4 | Avisos Electrónicos de Cerro | 🟠 | Afiliar `core.grupocorp@gmail.com` |
-| 3.5 | Consulta de validez de comprobantes | 🟢 | Ya existe la credencial "CORE" en Consulta de Validez; validar facturas de proveedores |
-| 3.6 | Agentes con escritura directa | 🟢 | Hoy dejan archivos para importar. Evaluar un usuario técnico con permisos mínimos o Edge Functions programadas |
-| 3.7 | Credencial de Gavipo | 🟠 | La clave de la app SIRE del RUC de Noe (registrada por el proveedor Gavipo) se expuso en capturas; coordinar su regeneración y actualizar el secret |
+| 3.1 | SIRE: probar descarga real de propuesta (ventas y compras) | Alta | El endpoint de compras no está validado |
+| 3.2 | SIRE: conectar Jeni y Cerro | Alta | Usuario secundario + credencial de Gestión + 4 secrets por RUC. Falta el usuario secundario de Cerro |
+| 3.3 | SIRE automático | Alta | Que la ingesta use la propuesta del SIRE en vez de archivos subidos (elimina el error "ventas que son compras") |
+| 3.4 | Avisos Electrónicos de Cerro | Alta | Afiliar `core.grupocorp@gmail.com` |
+| 3.5 | Consulta de validez de comprobantes | Media | Ya existe la credencial "CORE" en Consulta de Validez; validar facturas de proveedores |
+| 3.6 | Agentes con escritura directa | Media | Hoy dejan archivos para importar. Evaluar un usuario técnico con permisos mínimos o Edge Functions programadas |
+| 3.7 | Credencial de Gavipo | Alta | La clave de la app SIRE del RUC de Noe (registrada por el proveedor Gavipo) se expuso en capturas; coordinar su regeneración y actualizar el secret |
 
 ## 4. Producto (funcional)
 | # | Pendiente | Prioridad |
 | --- | --- | --- |
-| 4.1 | Libros obligatorios según régimen en Contabilidad (RMT ≤300 UIT: RV, RC, Diario simplificado; 300–500: + Diario y Mayor; 500–1700: + Inventarios y Balances; RER: RV y RC) | 🟠 |
-| 4.2 | Plan contable a 5 dígitos según PCGE oficial (necesita el documento oficial) | 🟠 |
-| 4.3 | Conciliador por saldos (proveedores por mes, clientes con factura, boletas agregadas) | 🟠 |
-| 4.4 | Funciones de IA (fase 2): requiere llave de API propia en una Edge Function; hoy `sample` devuelve null | 🟢 |
-| 4.5 | Lista de control mensual por empresa (qué documentos llegaron) | 🟢 |
+| 4.1 | Libros obligatorios según régimen en Contabilidad (RMT ≤300 UIT: RV, RC, Diario simplificado; 300–500: + Diario y Mayor; 500–1700: + Inventarios y Balances; RER: RV y RC) | Alta |
+| 4.2 | Plan contable a 5 dígitos según PCGE oficial (necesita el documento oficial) | Alta |
+| 4.3 | Conciliador por saldos (proveedores por mes, clientes con factura, boletas agregadas) | Alta |
+| 4.4 | Funciones de IA (fase 2): requiere llave de API propia en una Edge Function; hoy `sample` devuelve null | Media |
+| 4.5 | Lista de control mensual por empresa (qué documentos llegaron) | Media |
 
 ## 5. Deuda técnica
 | # | Tema | Riesgo | Propuesta |
