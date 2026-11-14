@@ -90,8 +90,9 @@
   #usr .ua-dw>header h2{font-size:18px;margin:0}
   #usr .ua-x{border:0;background:none;font-size:24px;line-height:1;padding:2px 8px;color:var(--mut,#59617f)}
   #usr .ua-body{flex:1;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:22px}
-  #usr .ua-dw>footer{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 20px;border-top:1px solid var(--line,#dfe4ef)}
-  #usr .ua-err{color:var(--bad,#b42318);font-size:13px;margin-right:auto}
+  /* Los botones van a la izquierda: abajo a la derecha Netlify pone su insignia y los taparía. */
+  #usr .ua-dw>footer{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;align-items:center;padding:12px 20px;border-top:1px solid var(--line,#dfe4ef)}
+  #usr .ua-err{color:var(--bad,#b42318);font-size:13px;flex:1 0 100%}#usr .ua-err:empty{display:none}
   #usr .ua-sec h3{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut,#59617f);margin:0 0 10px}
   #usr .ua-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:560px){#usr .ua-grid{grid-template-columns:1fr}}
   #usr .ua-l{display:block;font-size:12px;color:var(--mut,#59617f);margin:0 0 4px}
@@ -488,7 +489,7 @@
             <div class="ua-pw" id="ua_pw" hidden><input id="ua_cl" type="text" placeholder="Mínimo 8 caracteres" autocomplete="off" aria-label="Contraseña temporal"><button type="button" id="ua_gen">Generar</button></div>
           </section>` : ''}`}
         </div>
-        <footer><span class="ua-err" id="ua_err" role="alert"></span><button id="ua_c">Cancelar</button><button class="pri" id="ua_s">${nuevo ? 'Crear usuario' : 'Guardar cambios'}</button></footer></aside>`;
+        <footer><span class="ua-err" id="ua_err" role="alert"></span><button class="pri" id="ua_s">${nuevo ? 'Crear usuario' : 'Guardar cambios'}</button><button id="ua_c">Cancelar</button></footer></aside>`;
       el.appendChild(w);
       const q = s => w.querySelector(s), qa = s => [...w.querySelectorAll(s)];
       let refrescar = false;
