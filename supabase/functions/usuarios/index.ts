@@ -49,8 +49,25 @@ Deno.serve(async (req) => {
       if (error) return json({ error: /already|registered|exists/i.test(error.message) ? 'Ese correo ya tiene usuario.' : /rate/i.test(error.message) ? 'Supabase limita los correos por hora en el plan gratuito. Intenta más tarde o crea el usuario con contraseña temporal.' : error.message }, 400);
       id = data.user!.id;
     }
-    await adm.from('perfiles').upsert({ id, email, nombre, rol, activo: true });
-    if (grupo) await adm.from('asignaciones').upsert({ usuario_id: id, grupo_id: grupo, empresas });
+    // El perfil ya existe: lo crea el disparador "nuevo_usuario" con rol "pendiente". Aquí se le pone rol y cliente.
+    // Se escribe con la sesión del administrador que llama (las reglas de la base se lo permiten) y, si eso
+    // no alcanza, con la llave secreta. Nunca se responde "ok" a secas si algo no quedó guardado.
+    const fallos: string[] = [];
+    const perfil = { nombre, rol, activo: true };
+    const { data: pf, error: ePf } = await yo.from('perfiles').update(perfil).eq('id', id).select('id');
+    if (ePf || !pf?.length) {
+      const r = await adm.from('perfiles').upsert({ id, email, ...perfil }).select('id');
+      if (r.error || !r.data?.length) fallos.push(`el rol (${r.error?.message || ePf?.message || 'no se encontró el perfil'})`);
+    }
+    if (grupo) {
+      const asg = { usuario_id: id, grupo_id: grupo, empresas };
+      const { error: eAs } = await yo.from('asignaciones').upsert(asg);
+      if (eAs) {
+        const r = await adm.from('asignaciones').upsert(asg);
+        if (r.error) fallos.push(`el cliente y sus empresas (${r.error.message})`);
+      }
+    }
+    if (fallos.length) return json({ ok: true, id, aviso: `El usuario ${email} se creó, pero no se pudo guardar ${fallos.join(' ni ')}. Complétalo en la tabla de usuarios y pulsa "Guardar cambios".` });
     return json({ ok: true, id });
   } catch (e) {
     return json({ error: String((e as Error)?.message || e) }, 500);

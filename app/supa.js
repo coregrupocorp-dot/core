@@ -18,20 +18,25 @@
   /* ---------- Estilos de las pantallas de acceso ---------- */
   const css = document.createElement('style');
   css.textContent = `
-  #acc{position:fixed;inset:0;z-index:9999;background:#0b1020;display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit}
-  #acc .bx{background:#fff;color:#0f172a;border-radius:16px;max-width:400px;width:100%;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
-  #acc h1{font-size:22px;letter-spacing:6px;margin:0 0 4px}#acc p{color:#475569;font-size:14px;margin:6px 0 16px;line-height:1.45}
-  #acc label{display:block;font-size:12px;color:#475569;margin:12px 0 4px}#acc input,#acc select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
-  #acc button{width:100%;margin-top:16px;padding:11px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;font-size:15px;cursor:pointer}
-  #acc button.sec{background:#e2e8f0;color:#0f172a;margin-top:8px}#acc .err{color:#b91c1c;font-size:13px;min-height:18px;margin-top:8px}
-  #acc .lk{background:none;color:#1d4ed8;width:auto;padding:0;margin-top:12px;font-size:13px}
+  /* Los colores salen de las variables de tema de index.html (claro y oscuro); el valor tras la coma es el del tema claro. */
+  #acc{position:fixed;inset:0;z-index:9999;background:var(--side,#0b1230);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit}
+  #acc .bx{background:var(--surface,#fff);color:var(--ink,#0e1433);border:1px solid var(--line,#dfe4ef);border-radius:16px;max-width:400px;width:100%;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  #acc h1{font-size:22px;letter-spacing:6px;margin:0 0 4px}#acc p{color:var(--mut,#59617f);font-size:14px;margin:6px 0 16px;line-height:1.45}
+  #acc label{display:block;font-size:12px;color:var(--mut,#59617f);margin:12px 0 4px}#acc input,#acc select{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--line,#dfe4ef);background:var(--field,#fff);color:var(--ink,#0e1433);border-radius:8px;font-size:15px}
+  #acc button{width:100%;margin-top:16px;padding:11px;border:0;border-radius:8px;background:var(--side-on,#1b4cf0);color:#fff;font-size:15px;cursor:pointer}
+  #acc button.sec{background:var(--hover,#f5f7fc);color:var(--ink,#0e1433);border:1px solid var(--line,#dfe4ef);margin-top:8px}#acc .err{color:var(--bad,#b42318);font-size:13px;min-height:18px;margin-top:8px}
+  #acc .lk{background:none;color:var(--acc,#1b4cf0);width:auto;padding:0;margin-top:12px;font-size:13px}
   #usr{position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,.55);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto}
-  #usr .bx{background:#fff;color:#0f172a;border-radius:14px;max-width:980px;width:100%;padding:20px}
-  #usr table{width:100%;border-collapse:collapse;font-size:13px}#usr th,#usr td{padding:8px 6px;border-bottom:1px solid #e2e8f0;text-align:left;vertical-align:top}
+  #usr .bx{background:var(--surface,#fff);color:var(--ink,#0e1433);border-radius:14px;max-width:980px;width:100%;padding:20px}
+  #usr table{width:100%;border-collapse:collapse;font-size:13px}#usr th,#usr td{padding:8px 6px;border-bottom:1px solid var(--line,#dfe4ef);text-align:left;vertical-align:top}
   #usr select{padding:4px}#usr .chk{display:flex;flex-wrap:wrap;gap:6px 10px}#usr .chk label{white-space:nowrap}
+  #usr input:not([type=checkbox]):not([type=radio]):not([type=file]),#usr select{border:1px solid var(--line,#dfe4ef);background:var(--field,#fff);color:var(--ink,#0e1433);border-radius:8px}
+  #usr input::placeholder,#acc input::placeholder{color:var(--mut,#59617f);opacity:.8}
+  #usr input[type=checkbox],#usr input[type=radio]{accent-color:var(--side-on,#1b4cf0)}
   #usr .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}#usr h2{margin:0;font-size:18px}
-  #usr button{padding:7px 12px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;cursor:pointer}#usr button.pri{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
-  #usr .note{color:#64748b;font-size:12px}
+  #usr button{padding:7px 12px;border-radius:8px;border:1px solid var(--line,#dfe4ef);background:var(--surface,#fff);color:var(--ink,#0e1433);cursor:pointer}#usr button:hover{background:var(--hover,#f5f7fc)}
+  #usr button.pri,#usr button.pri:hover{background:var(--side-on,#1b4cf0);color:#fff;border-color:var(--side-on,#1b4cf0)}#usr button:disabled{opacity:.5;cursor:not-allowed}
+  #usr .note{color:var(--mut,#59617f);font-size:12px}
   #usr.pagina{position:fixed;top:0;right:0;bottom:0;left:var(--admL,236px);z-index:40;background:var(--bg,#f1f5f9);padding:28px 32px;align-items:flex-start;justify-content:flex-start}
   #usr.pagina .bx{max-width:1200px;box-shadow:0 1px 3px rgba(15,23,42,.06);border:1px solid var(--line,#e2e8f0)}
   @media (max-width:820px){#usr.pagina{left:0;padding:16px}}
@@ -39,7 +44,7 @@
   #um .um-tx{display:flex;flex-direction:column;line-height:1.15;text-align:left}#um .um-tx b{font-size:12.5px;max-width:170px;overflow:hidden;text-overflow:ellipsis}#um .um-tx small{font-size:11px;opacity:.65}
   @media (max-width:1100px){#um .um-tx{display:none}}
   #umMenu{min-width:260px}#umMenu .um-hd{padding:8px 10px 10px;border-bottom:1px solid var(--line,#e2e8f0);margin-bottom:4px;display:flex;flex-direction:column;gap:2px}#umMenu .um-hd small{opacity:.65;font-size:12px}
-  #umMenu button{display:flex;justify-content:space-between;gap:8px;width:100%}#umMenu button small{opacity:.6}#umMenu .um-out{color:#b91c1c}
+  #umMenu button{display:flex;justify-content:space-between;gap:8px;width:100%}#umMenu button small{opacity:.6}#umMenu .um-out{color:var(--bad,#b42318)}
   #usr .fila{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:flex-start;text-align:left}#usr .fila>*{flex:0 0 auto;margin:0;display:inline-flex;align-items:center;gap:4px}#usr .fila input[type=checkbox],#usr .fila input[type=radio]{width:auto}`;
   document.head.appendChild(css);
 
@@ -305,7 +310,7 @@
       el.innerHTML = `<div class="bx">${cab}
         <p class="note">
         <b>Administrador CORE</b>: todo. <b>Equipo CORE</b>: vista CORE, solo los módulos que marques. <b>Gerente</b>: vista cliente completa de sus empresas (crear, editar, eliminar, descargar). <b>Colaborador</b>: vista cliente, solo los módulos y acciones que marques.</p>
-        <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin:8px 0 14px"><b>Nuevo usuario</b>
+        <div style="border:1px solid var(--line,#dfe4ef);border-radius:10px;padding:12px;margin:8px 0 14px"><b>Nuevo usuario</b>
           <div class="fila" style="align-items:center;margin-top:8px"><input id="nu_e" type="email" placeholder="correo@empresa.com" style="padding:6px;width:220px"><input id="nu_n" placeholder="Nombre" style="padding:6px;width:160px">
           <select id="nu_r" style="padding:6px"><option value="gerente_cliente">Gerente (cliente)</option><option value="colaborador_cliente">Colaborador (cliente)</option><option value="equipo_core">Equipo CORE</option></select>
           <select id="nu_g" style="padding:6px">${(grupos || []).map(g => `<option value="${esc(g.id)}"${g.id === S.grupo ? ' selected' : ''}>${esc(g.nombre)}</option>`).join('')}</select></div>
@@ -331,6 +336,7 @@
         if (error) { let t = error.message || ''; try { const j = await error.context.json(); if (j && j.error) t = j.error; } catch (_) {} const det = (error.name || '') + ': ' + (error.message || '') + (error.context && error.context.status ? ' (HTTP ' + error.context.status + ')' : '');
           if (/Failed to send|not found|404|FunctionsFetchError|FunctionsRelayError/i.test(t + det)) t = 'No responde la función "usuarios" en Supabase (Edge Functions). Detalle: ' + det; return msg('No se pudo: ' + t); }
         if (data && data.error) return msg('No se pudo: ' + data.error);
+        if (data && data.aviso) { alert(data.aviso); return abrirAdmin('usr'); }
         alert(body.modo === 'clave' ? `Usuario creado. Ya puede entrar con ${body.email} y la contraseña temporal.` : `Invitación enviada a ${body.email}. Revisa también la carpeta de spam.`);
         abrirAdmin('usr');
       };
@@ -405,8 +411,8 @@
     };
     el.querySelector('#sr_p').onclick = async () => {
       say('Conectando con SUNAT…');
-      try { const r = await llamar({ accion: 'probar' }); say(`<b style="color:#047857">✓ Conexión correcta.</b> SUNAT aceptó las credenciales.<table style="margin-top:8px"><thead><tr><th>Periodo</th><th>Estado en SUNAT</th></tr></thead><tbody>${(r.periodos || []).map(p => `<tr><td>${esc(p.periodo)}</td><td>${esc(p.estado)}</td></tr>`).join('') || '<tr><td colspan="2" class="note">Sin periodos devueltos</td></tr>'}</tbody></table>`); }
-      catch (e) { say(`<b style="color:#b91c1c">No se pudo conectar.</b> ${esc(e.message)}`); }
+      try { const r = await llamar({ accion: 'probar' }); say(`<b style="color:var(--ok,#0f7a55)">✓ Conexión correcta.</b> SUNAT aceptó las credenciales.<table style="margin-top:8px"><thead><tr><th>Periodo</th><th>Estado en SUNAT</th></tr></thead><tbody>${(r.periodos || []).map(p => `<tr><td>${esc(p.periodo)}</td><td>${esc(p.estado)}</td></tr>`).join('') || '<tr><td colspan="2" class="note">Sin periodos devueltos</td></tr>'}</tbody></table>`); }
+      catch (e) { say(`<b style="color:var(--bad,#b42318)">No se pudo conectar.</b> ${esc(e.message)}`); }
     };
     el.querySelector('#sr_d').onclick = async () => {
       const periodo = el.querySelector('#sr_per').value.trim(); if (!/^\d{6}$/.test(periodo)) return say('Escribe el periodo como AAAAMM, por ejemplo 202610.');
@@ -420,11 +426,11 @@
             const d = await llamar({ accion: 'descargar', periodo, nombre: e.archivo.nombre, tipo: e.archivo.tipo });
             const bin = Uint8Array.from(atob(d.base64), c => c.charCodeAt(0)); const u = URL.createObjectURL(new Blob([bin]));
             const a = document.createElement('a'); a.href = u; a.download = d.nombre; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 3000);
-            return say(`<b style="color:#047857">✓ Descargado:</b> ${esc(d.nombre)}. Súbelo a la carpeta del RUC en el Drive (2. CONTABILIDAD) y el agente lo cargará en la próxima revisión.`);
+            return say(`<b style="color:var(--ok,#0f7a55)">✓ Descargado:</b> ${esc(d.nombre)}. Súbelo a la carpeta del RUC en el Drive (2. CONTABILIDAD) y el agente lo cargará en la próxima revisión.`);
           }
         }
         say('SUNAT sigue procesando. Vuelve a intentarlo en unos minutos (el ticket ' + esc(t.ticket) + ' no se pierde).');
-      } catch (e) { say(`<b style="color:#b91c1c">No se pudo descargar.</b> ${esc(e.message)}`); }
+      } catch (e) { say(`<b style="color:var(--bad,#b42318)">No se pudo descargar.</b> ${esc(e.message)}`); }
     };
   }
 
@@ -436,7 +442,7 @@
       <p>Cliente actual: <b>${esc(g.nombre || S.grupo)}</b>. Elige el archivo de migración o de actualización que preparó CORE (.json).</p>
       <p class="note">Los registros con el mismo identificador se actualizan; no se borra nada. Si se corta, vuelve a importar el mismo archivo: no se duplica.</p>
       <div class="fila" style="margin-top:12px"><input id="i_f" type="file" accept=".json,application/json"><button class="pri" id="i_go">Importar</button></div>
-      <p class="note" id="i_err" style="font-size:14px;color:#0f172a;margin-top:12px"></p></div>`;
+      <p class="note" id="i_err" style="font-size:14px;color:var(--ink,#0e1433);margin-top:12px"></p></div>`;
     const msg = t => (el.querySelector('#i_err').textContent = t);
     el.querySelector('#i_x').onclick = cerrarAdmin;
     el.querySelector('#i_go').onclick = async () => {
