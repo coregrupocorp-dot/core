@@ -45,7 +45,85 @@
   @media (max-width:1100px){#um .um-tx{display:none}}
   #umMenu{min-width:260px}#umMenu .um-hd{padding:8px 10px 10px;border-bottom:1px solid var(--line,#e2e8f0);margin-bottom:4px;display:flex;flex-direction:column;gap:2px}#umMenu .um-hd small{opacity:.65;font-size:12px}
   #umMenu button{display:flex;justify-content:space-between;gap:8px;width:100%}#umMenu button small{opacity:.6}#umMenu .um-out{color:var(--bad,#b42318)}
-  #usr .fila{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:flex-start;text-align:left}#usr .fila>*{flex:0 0 auto;margin:0;display:inline-flex;align-items:center;gap:4px}#usr .fila input[type=checkbox],#usr .fila input[type=radio]{width:auto}`;
+  #usr .fila{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:flex-start;text-align:left}#usr .fila>*{flex:0 0 auto;margin:0;display:inline-flex;align-items:center;gap:4px}#usr .fila input[type=checkbox],#usr .fila input[type=radio]{width:auto}
+  /* ----- Usuarios y permisos: lista y ficha lateral ----- */
+  #usr .ua-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  #usr .ua-top h2{font-size:21px;margin:2px 0 4px}#usr .ua-top p{margin:0;font-size:13px}
+  #usr .ua-kick{text-transform:uppercase;letter-spacing:.08em;font-size:11px}
+  #usr .ua-topb{display:flex;gap:8px;flex-wrap:wrap}
+  #usr .ua-bar{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+  #usr .ua-bar input{flex:1 1 240px;max-width:360px;padding:9px 12px;font-size:14px}
+  #usr .ua-tabs{display:flex;gap:6px;flex-wrap:wrap}
+  #usr .ua-tab{border-radius:999px;padding:5px 12px;font-size:12.5px;color:var(--mut,#59617f)}
+  #usr .ua-tab span{opacity:.7;margin-left:2px}
+  #usr .ua-tab.on,#usr .ua-tab.on:hover{background:var(--acc-soft,#e9eeff);color:var(--acc,#1b4cf0);border-color:transparent;font-weight:600}
+  #usr .ua-list{border:1px solid var(--line,#dfe4ef);border-radius:12px;overflow:hidden}
+  #usr .ua-row{display:grid;grid-template-columns:minmax(210px,1.3fr) 150px minmax(200px,1.7fr) 86px 64px;gap:14px;align-items:center;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line,#dfe4ef);border-radius:0;padding:12px 16px;background:var(--surface,#fff);color:var(--ink,#0e1433);font-size:13.5px;transition:background .12s}
+  #usr .ua-row:last-child{border-bottom:0}
+  #usr button.ua-row:hover{background:var(--hover,#f5f7fc)}
+  #usr .ua-row.ua-hd{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut,#59617f);padding:9px 16px;background:var(--hover,#f5f7fc)}
+  #usr .ua-u{display:flex;gap:11px;align-items:center;min-width:0}
+  #usr .ua-av{width:36px;height:36px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700}
+  #usr .ua-who{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+  #usr .ua-who b,#usr .ua-who small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #usr .ua-who small{color:var(--mut,#59617f);font-size:12px}#usr .ua-who em{font-style:normal;font-weight:400;color:var(--mut,#59617f)}
+  #usr .ua-chip{display:inline-flex;align-items:center;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+  #usr .r-adm{background:var(--acc-soft,#e9eeff);color:var(--acc,#1b4cf0)}
+  #usr .r-ger{background:var(--ok-soft,#e2f4ec);color:var(--ok,#0f7a55)}
+  #usr .r-col{background:var(--warn-soft,#fff1d6);color:var(--warn,#9a5b00)}
+  #usr .r-eq{background:var(--hover,#f5f7fc);color:var(--ink,#0e1433);box-shadow:inset 0 0 0 1px var(--line,#dfe4ef)}
+  #usr .r-pen{background:var(--bad-soft,#fde8e6);color:var(--bad,#b42318)}
+  #usr .ua-acc{display:flex;flex-direction:column;gap:2px;font-size:12.5px;min-width:0}
+  #usr .ua-acc small{color:var(--mut,#59617f)}
+  #usr .ua-warn{color:var(--warn,#9a5b00);font-weight:600}
+  #usr .ua-est{font-size:12.5px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  #usr .ua-est i{width:8px;height:8px;border-radius:50%;background:var(--ok,#0f7a55)}
+  #usr .ua-est.off{color:var(--mut,#59617f)}#usr .ua-est.off i{background:var(--mut,#59617f)}
+  #usr .ua-go{color:var(--acc,#1b4cf0);font-size:12.5px;text-align:right;white-space:nowrap}
+  #usr .ua-empty{border:1px dashed var(--line,#dfe4ef);border-radius:12px;padding:28px;text-align:center;color:var(--mut,#59617f)}
+  @media (max-width:900px){#usr .ua-row.ua-hd{display:none}#usr .ua-row{grid-template-columns:1fr auto;gap:8px 12px}#usr .ua-acc{grid-column:1/-1}#usr .ua-go{display:none}}
+  #usr .ua-scrim{position:fixed;inset:0;background:rgba(8,12,30,.5);z-index:60}
+  #usr .ua-dw{position:fixed;top:0;right:0;bottom:0;width:min(580px,100vw);background:var(--surface,#fff);color:var(--ink,#0e1433);z-index:61;display:flex;flex-direction:column;box-shadow:-12px 0 40px rgba(8,12,30,.25);animation:uaIn .18s ease-out}
+  @keyframes uaIn{from{transform:translateX(28px);opacity:0}to{transform:none;opacity:1}}
+  @media (prefers-reduced-motion:reduce){#usr .ua-dw{animation:none}}
+  #usr .ua-dw>header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line,#dfe4ef)}
+  #usr .ua-dw>header h2{font-size:18px;margin:0}
+  #usr .ua-x{border:0;background:none;font-size:24px;line-height:1;padding:2px 8px;color:var(--mut,#59617f)}
+  #usr .ua-body{flex:1;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:22px}
+  #usr .ua-dw>footer{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 20px;border-top:1px solid var(--line,#dfe4ef)}
+  #usr .ua-err{color:var(--bad,#b42318);font-size:13px;margin-right:auto}
+  #usr .ua-sec h3{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut,#59617f);margin:0 0 10px}
+  #usr .ua-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:560px){#usr .ua-grid{grid-template-columns:1fr}}
+  #usr .ua-l{display:block;font-size:12px;color:var(--mut,#59617f);margin:0 0 4px}
+  #usr .ua-body input[type=text],#usr .ua-body input[type=email]{width:100%;box-sizing:border-box;padding:9px 11px;font-size:14px}
+  #usr .ua-chk{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;font-size:13.5px;cursor:pointer}
+  #usr .ua-chk input{width:auto;flex:none}
+  #usr .ua-sec>.ua-chk{margin-top:12px}
+  #usr .ua-roles{display:grid;gap:8px}
+  #usr .ua-role{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line,#dfe4ef);border-radius:10px;padding:10px 12px;cursor:pointer;transition:border-color .12s,background .12s}
+  #usr .ua-role:hover{border-color:var(--acc,#1b4cf0)}
+  #usr .ua-role.sel{border-color:var(--acc,#1b4cf0);background:var(--acc-soft,#e9eeff)}
+  #usr .ua-role input{margin-top:3px;flex:none}
+  #usr .ua-role b{display:block;font-size:13.5px}#usr .ua-role small{color:var(--mut,#59617f);font-size:12.5px;line-height:1.35}
+  #usr .ua-cli{border:1px solid var(--line,#dfe4ef);border-radius:10px;padding:10px 12px;transition:border-color .12s}
+  #usr .ua-cli+.ua-cli{margin-top:8px}
+  #usr .ua-cli.on{border-color:var(--acc,#1b4cf0)}
+  #usr .ua-sub{display:none;flex-direction:column;gap:7px;margin:10px 0 2px 25px}
+  #usr .ua-cli.on .ua-sub{display:flex}
+  #usr .ua-emps{display:none;flex-wrap:wrap;gap:7px 16px;margin-left:24px}
+  #usr .ua-cli.alg .ua-emps{display:flex}
+  #usr .ua-info{border-radius:10px;padding:10px 12px;font-size:13px;background:var(--acc-soft,#e9eeff);color:var(--ink,#0e1433);margin-bottom:10px}
+  #usr .ua-info.warn{background:var(--warn-soft,#fff1d6)}
+  #usr .ua-quick{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}#usr .ua-quick button{padding:4px 10px;font-size:12.5px}
+  #usr .ua-mt td:not(:first-child),#usr .ua-mt th:not(:first-child){text-align:center;width:78px}
+  #usr .ua-mt.solo-cli tr[data-cliente="0"]{display:none}
+  #usr .ua-pw{display:flex;gap:8px;margin-top:10px}#usr .ua-pw[hidden]{display:none}#usr .ua-pw input{font-family:var(--f-num,monospace)}
+  #usr .ua-done{text-align:center;padding:18px 4px;display:flex;flex-direction:column;gap:10px;align-items:center}
+  #usr .ua-done h3{font-size:18px;text-transform:none;letter-spacing:0;color:var(--ink,#0e1433);margin:0}#usr .ua-done p{margin:0}
+  #usr .ua-tick{width:52px;height:52px;border-radius:50%;background:var(--ok-soft,#e2f4ec);color:var(--ok,#0f7a55);display:flex;align-items:center;justify-content:center;font-size:26px}
+  #usr .ua-cred{width:100%;border:1px solid var(--line,#dfe4ef);border-radius:10px;text-align:left}
+  #usr .ua-cred div{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line,#dfe4ef);font-size:13.5px}
+  #usr .ua-cred div:last-child{border-bottom:0}#usr .ua-cred span{color:var(--mut,#59617f)}#usr .ua-cred b{font-family:var(--f-num,monospace);font-weight:500;word-break:break-all;text-align:right}`;
   document.head.appendChild(css);
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -268,11 +346,12 @@
       sb.from('perfiles').select('*').order('email'), sb.from('asignaciones').select('*'), sb.from('grupos').select('*').order('nombre'),
       sb.from('modulos').select('*').order('orden'), sb.from('permisos').select('*'),
       sb.from('registros').select('grupo_id,id,data').eq('coleccion', 'cfg')]);
-    const EMP = {}; (emps || []).forEach(e => (EMP[e.grupo_id] || (EMP[e.grupo_id] = [])).push(e)); Object.values(EMP).forEach(l => l.sort((a, b) => a.id.localeCompare(b.id)));
+    // Las empresas de un cliente son los documentos "cfg" que tienen RUC (el documento "parametros" no es una empresa).
+    const EMP = {}; (emps || []).filter(e => e.data && e.data.ruc).forEach(e => (EMP[e.grupo_id] || (EMP[e.grupo_id] = [])).push(e)); Object.values(EMP).forEach(l => l.sort((a, b) => a.id.localeCompare(b.id)));
     const nomEmp = e => (e.data && (e.data.corto || e.data.razon)) || e.id;
-    const asigDe = (u, g) => (asig || []).find(a => a.usuario_id === u && a.grupo_id === g);
     let el = document.getElementById('usr'); if (!el || !el.classList.contains('pagina')) { el = document.createElement('div'); el.id = 'usr'; el.className = 'pagina'; document.body.appendChild(el); }
-    const cab = `<div class="hd"><div><div class="note" style="text-transform:uppercase;letter-spacing:.08em">Administración CORE</div><h2>${pest === 'emp' ? 'Clientes y empresas' : 'Usuarios y permisos'}</h2></div><div><button id="u_x">← Volver</button></div></div>`;
+    if (pest !== 'emp') return pintarUsuarios(el, { perfiles: perfiles || [], asig: asig || [], grupos: grupos || [], mods: mods || [], perms: perms || [], EMP, nomEmp });
+    const cab = `<div class="hd"><div><div class="note" style="text-transform:uppercase;letter-spacing:.08em">Administración CORE</div><h2>Clientes y empresas</h2></div><div><button id="u_x">← Volver</button></div></div>`;
     if (pest === 'emp') {
       el.innerHTML = `<div class="bx">${cab}
         <p class="note">Un <b>cliente</b> agrupa una o varias empresas (RUC). Los usuarios se vinculan al cliente y, si quieres, solo a algunas de sus empresas.</p>
@@ -300,93 +379,204 @@
         if (!nombre || !id) return alert('Completa nombre y código.');
         const { error } = await sb.from('grupos').insert({ id, nombre }); if (error) return alert('No se pudo crear: ' + error.message); abrirAdmin('emp');
       };
-    } else {
-      const fila = p => `<tr data-u="${p.id}"><td><b>${esc(p.email)}</b><br><input data-f="nombre" value="${esc(p.nombre)}" placeholder="Nombre" style="margin-top:4px;padding:4px;width:150px"></td>
-        <td><select data-f="rol">${Object.entries(ROLES).map(([k, t]) => `<option value="${k}"${p.rol === k ? ' selected' : ''}>${t}</option>`).join('')}</select>
-          <div style="margin-top:6px"><label class="note"><input type="checkbox" data-f="activo"${p.activo ? ' checked' : ''}${p.id === S.user.id ? ' disabled' : ''}> Activo</label></div></td>
-        <td>${(grupos || []).map(g => { const a = asigDe(p.id, g.id); const todas = !a || !a.empresas || !a.empresas.length; return `<div style="margin-bottom:6px"><label><input type="checkbox" data-g="${esc(g.id)}"${a ? ' checked' : ''}> <b>${esc(g.nombre)}</b></label>
-          <div class="chk" style="margin:2px 0 0 20px">${(EMP[g.id] || []).map(e => `<label><input type="checkbox" data-ge="${esc(g.id)}" data-e="${esc(e.id)}"${a && (todas || a.empresas.includes(e.id)) ? ' checked' : ''}> ${esc(nomEmp(e))}</label>`).join('')}</div></div>`; }).join('')}</td>
-        <td><button data-mat="${p.id}">Permisos por módulo</button><div class="note" style="margin-top:4px">${p.rol === 'admin_core' ? 'Acceso total.' : p.rol === 'gerente_cliente' ? 'Acceso total a la vista cliente de sus empresas.' : (perms || []).filter(x => x.usuario_id === p.id && (x.ver || x.editar)).length + ' módulos habilitados'}</div></td></tr>`;
-      el.innerHTML = `<div class="bx">${cab}
-        <p class="note">
-        <b>Administrador CORE</b>: todo. <b>Equipo CORE</b>: vista CORE, solo los módulos que marques. <b>Gerente</b>: vista cliente completa de sus empresas (crear, editar, eliminar, descargar). <b>Colaborador</b>: vista cliente, solo los módulos y acciones que marques.</p>
-        <div style="border:1px solid var(--line,#dfe4ef);border-radius:10px;padding:12px;margin:8px 0 14px"><b>Nuevo usuario</b>
-          <div class="fila" style="align-items:center;margin-top:8px"><input id="nu_e" type="email" placeholder="correo@empresa.com" style="padding:6px;width:220px"><input id="nu_n" placeholder="Nombre" style="padding:6px;width:160px">
-          <select id="nu_r" style="padding:6px"><option value="gerente_cliente">Gerente (cliente)</option><option value="colaborador_cliente">Colaborador (cliente)</option><option value="equipo_core">Equipo CORE</option></select>
-          <select id="nu_g" style="padding:6px">${(grupos || []).map(g => `<option value="${esc(g.id)}"${g.id === S.grupo ? ' selected' : ''}>${esc(g.nombre)}</option>`).join('')}</select></div>
-          <div class="fila" id="nu_emps" style="margin-top:6px"></div>
-          <div class="fila" style="align-items:center;margin-top:8px"><label><input type="radio" name="nu_m" value="invitar" checked> Enviar invitación por correo (la persona crea su contraseña)</label>
-          <label><input type="radio" name="nu_m" value="clave"> Crear con contraseña temporal (para pruebas o si el correo no llega)</label>
-          <input id="nu_c" type="text" placeholder="Contraseña temporal (mín. 8)" style="padding:6px;width:200px;display:none"></div>
-          <div style="margin-top:8px"><button class="pri" id="nu_ok">Crear usuario</button> <span class="note" id="nu_msg"></span></div></div>
-        <div style="overflow:auto"><table><thead><tr><th>Usuario</th><th>Rol</th><th>Clientes y empresas visibles</th><th>Módulos</th></tr></thead><tbody>${(perfiles || []).map(fila).join('')}</tbody></table></div>
-        <div style="text-align:right;margin-top:12px"><button class="pri" id="u_s">Guardar cambios</button></div></div>`;
-      const pintarEmps = () => { const g = el.querySelector('#nu_g').value; el.querySelector('#nu_emps').innerHTML = '<span class="note">Empresas:</span> ' + ((EMP[g] || []).map(e => `<label><input type="checkbox" data-nue="${esc(e.id)}" checked> ${esc(nomEmp(e))}</label>`).join('') || '<span class="note">este cliente aún no tiene empresas</span>'); };
-      pintarEmps(); el.querySelector('#nu_g').onchange = pintarEmps;
-      el.querySelectorAll('[name=nu_m]').forEach(r => r.onchange = () => { el.querySelector('#nu_c').style.display = el.querySelector('[name=nu_m]:checked').value === 'clave' ? '' : 'none'; });
-      el.querySelector('#nu_ok').onclick = async () => {
-        const msg = t => (el.querySelector('#nu_msg').textContent = t), g = el.querySelector('#nu_g').value;
-        const marcadas = [...el.querySelectorAll('[data-nue]:checked')].map(x => x.dataset.nue), total = (EMP[g] || []).length;
-        const body = { email: el.querySelector('#nu_e').value.trim(), nombre: el.querySelector('#nu_n').value.trim(), rol: el.querySelector('#nu_r').value, grupo: g,
-          empresas: !marcadas.length || marcadas.length === total ? null : marcadas, modo: el.querySelector('[name=nu_m]:checked').value, clave: el.querySelector('#nu_c').value, redirectTo: location.origin + '/' };
-        if (!body.email) return msg('Escribe el correo.');
-        const b = el.querySelector('#nu_ok'); b.disabled = true; msg('Creando…');
-        const { data, error } = await sb.functions.invoke('usuarios', { body });
-        b.disabled = false;
-        if (error) { let t = error.message || ''; try { const j = await error.context.json(); if (j && j.error) t = j.error; } catch (_) {} const det = (error.name || '') + ': ' + (error.message || '') + (error.context && error.context.status ? ' (HTTP ' + error.context.status + ')' : '');
-          if (/Failed to send|not found|404|FunctionsFetchError|FunctionsRelayError/i.test(t + det)) t = 'No responde la función "usuarios" en Supabase (Edge Functions). Detalle: ' + det; return msg('No se pudo: ' + t); }
-        if (data && data.error) return msg('No se pudo: ' + data.error);
-        if (data && data.aviso) { alert(data.aviso); return abrirAdmin('usr'); }
-        alert(body.modo === 'clave' ? `Usuario creado. Ya puede entrar con ${body.email} y la contraseña temporal.` : `Invitación enviada a ${body.email}. Revisa también la carpeta de spam.`);
-        abrirAdmin('usr');
-      };
-      el.querySelectorAll('[data-mat]').forEach(b => b.onclick = () => matriz((perfiles || []).find(p => p.id === b.dataset.mat), mods || [], perms || []));
-      el.querySelector('#u_s').onclick = async () => {
-        const btn = el.querySelector('#u_s'); btn.disabled = true; btn.textContent = 'Guardando…'; let fallos = 0;
-        for (const tr of el.querySelectorAll('tr[data-u]')) {
-          const id = tr.dataset.u;
-          const upd = { nombre: tr.querySelector('[data-f=nombre]').value.trim(), rol: tr.querySelector('[data-f=rol]').value, activo: id === S.user.id ? true : tr.querySelector('[data-f=activo]').checked };
-          if (id === S.user.id) upd.rol = 'admin_core';
-          const { error } = await sb.from('perfiles').update(upd).eq('id', id); if (error) fallos++;
-          for (const c of tr.querySelectorAll('[data-g]')) {
-            const g = c.dataset.g, ya = asigDe(id, g);
-            const marcadas = [...tr.querySelectorAll(`[data-ge="${g}"]:checked`)].map(x => x.dataset.e), total = (EMP[g] || []).length;
-            const empresas = !marcadas.length || marcadas.length === total ? null : marcadas;
-            if (c.checked) { const { error: e } = await sb.from('asignaciones').upsert({ usuario_id: id, grupo_id: g, empresas }); if (e) fallos++; }
-            else if (ya) { const { error: e } = await sb.from('asignaciones').delete().eq('usuario_id', id).eq('grupo_id', g); if (e) fallos++; }
-          }
-        }
-        btn.disabled = false; btn.textContent = 'Guardar cambios';
-        alert(fallos ? `Se guardó con ${fallos} error(es). Revisa los permisos.` : 'Cambios guardados.'); if (!fallos) abrirAdmin('usr');
-      };
     }
     el.querySelector('#u_x').onclick = cerrarAdmin;
   }
 
-  function matriz(p, mods, perms) {
-    const mio = Object.fromEntries(perms.filter(x => x.usuario_id === p.id).map(x => [x.modulo, x]));
-    const total = ['admin_core', 'gerente_cliente'].includes(p.rol);
-    const lista = mods.filter(m => p.rol !== 'colaborador_cliente' || m.cliente);
-    const w = document.createElement('div'); w.id = 'usr'; w.style.zIndex = 9999;
-    w.innerHTML = `<div class="bx" style="max-width:640px"><div class="hd"><h2>Permisos · ${esc(p.nombre || p.email)}</h2><div><button id="m_x">Cerrar</button> <button class="pri" id="m_s"${total ? ' disabled' : ''}>Guardar</button></div></div>
-      ${total ? `<p class="note">Este rol tiene acceso total (${p.rol === 'admin_core' ? 'todo CORE' : 'vista cliente completa de sus empresas'}). Los permisos por módulo aplican a Equipo CORE y Colaborador.</p>` : '<p class="note">"Editar" incluye crear y eliminar. Inicio siempre es visible.</p>'}
-      <table><thead><tr><th>Módulo</th><th>Ver</th><th>Descargar</th><th>Editar</th></tr></thead><tbody>
-      ${lista.map(m => { const x = mio[m.id] || {}; const d = total ? ' checked disabled' : ''; return `<tr data-m="${m.id}"><td>${esc(m.nombre)} <span class="note">${esc(m.seccion)}${m.cliente ? '' : ' · solo CORE'}</span></td>
-        ${['ver', 'descargar', 'editar'].map(k => `<td><input type="checkbox" data-k="${k}"${total ? d : x[k] ? ' checked' : ''}></td>`).join('')}</tr>`; }).join('')}
-      </tbody></table><p class="note"><button id="m_all">Marcar todo</button> <button id="m_none">Quitar todo</button></p></div>`;
-    document.body.appendChild(w);
-    w.querySelector('#m_x').onclick = () => w.remove();
-    w.querySelector('#m_all').onclick = () => w.querySelectorAll('input:not([disabled])').forEach(i => (i.checked = true));
-    w.querySelector('#m_none').onclick = () => w.querySelectorAll('input:not([disabled])').forEach(i => (i.checked = false));
-    w.querySelectorAll('[data-k=editar],[data-k=descargar]').forEach(i => i.addEventListener('change', () => { if (i.checked) i.closest('tr').querySelector('[data-k=ver]').checked = true; }));
-    w.querySelector('#m_s').onclick = async () => {
-      const filas = [...w.querySelectorAll('tr[data-m]')].map(tr => ({ usuario_id: p.id, modulo: tr.dataset.m, ver: tr.querySelector('[data-k=ver]').checked, descargar: tr.querySelector('[data-k=descargar]').checked, editar: tr.querySelector('[data-k=editar]').checked }));
-      const { error: e1 } = await sb.from('permisos').delete().eq('usuario_id', p.id);
-      const activos = filas.filter(f => f.ver || f.descargar || f.editar);
-      const { error: e2 } = activos.length ? await sb.from('permisos').insert(activos) : { error: null };
-      if (e1 || e2) return alert('No se pudo guardar: ' + (e1 || e2).message);
-      w.remove(); abrirAdmin('usr');
+  /* ---------- Usuarios y permisos: lista con buscador y ficha lateral para crear o editar ---------- */
+  const ROL_INFO = {
+    gerente_cliente: { t: 'Gerente', cls: 'r-ger', d: 'Cliente. Ve y gestiona todo lo de sus empresas: crear, editar, eliminar y descargar.' },
+    colaborador_cliente: { t: 'Colaborador', cls: 'r-col', d: 'Cliente. Solo los módulos y acciones que marques.' },
+    equipo_core: { t: 'Equipo CORE', cls: 'r-eq', d: 'Personal de CORE. Vista CORE de los clientes asignados, solo los módulos que marques.' },
+    admin_core: { t: 'Administrador CORE', cls: 'r-adm', d: 'Acceso total a todos los clientes.' },
+    pendiente: { t: 'Sin acceso', cls: 'r-pen', d: 'Existe pero no puede entrar.' } };
+  const ROLES_ASIG = ['gerente_cliente', 'colaborador_cliente', 'equipo_core'];   // los únicos que se asignan desde la plataforma
+  const CON_MODULOS = ['colaborador_cliente', 'equipo_core'];
+  const FILTRO = { q: '', rol: '' };
+  const iniciales = s => ((s || '').replace(/@.*/, '').split(/[\s._+-]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('') || 'U').toUpperCase();
+  const aviso = t => { try { toast(t); } catch (_) { alert(t); } }; // eslint-disable-line no-undef
+
+  function pintarUsuarios(el, X) {
+    const { perfiles, asig, grupos, mods, perms, EMP, nomEmp } = X;
+    const asigDe = u => asig.filter(a => a.usuario_id === u);
+    const permDe = u => perms.filter(x => x.usuario_id === u && (x.ver || x.editar));
+    const gNom = id => (grupos.find(g => g.id === id) || {}).nombre || id;
+    const accesoDe = p => p.rol === 'admin_core' ? ['Todos los clientes'] : asigDe(p.id).map(a => {
+      const es = a.empresas && a.empresas.length ? a.empresas.map(c => { const e = (EMP[a.grupo_id] || []).find(x => x.id === c); return e ? nomEmp(e) : c; }).join(', ') : 'todas las empresas';
+      return `${gNom(a.grupo_id)} · ${es}`; });
+    const problema = p => !p.activo || p.rol === 'admin_core' ? '' : p.rol === 'pendiente' ? 'Falta asignarle un rol' : !asigDe(p.id).length ? 'Sin cliente asignado: no podrá entrar'
+      : CON_MODULOS.includes(p.rol) && !permDe(p.id).length ? 'Sin módulos habilitados' : '';
+    const cuenta = r => perfiles.filter(p => !r || p.rol === r).length;
+
+    el.innerHTML = `<div class="bx">
+      <div class="ua-top"><div><div class="note ua-kick">Administración CORE</div><h2>Usuarios y permisos</h2><p class="note">Quién entra a la plataforma, con qué rol y a qué clientes y empresas.</p></div>
+        <div class="ua-topb"><button id="u_x">← Volver</button><button class="pri" id="ua_new">+ Nuevo usuario</button></div></div>
+      <div class="ua-bar"><input id="ua_q" type="search" placeholder="Buscar por nombre o correo" value="${esc(FILTRO.q)}" aria-label="Buscar usuario"><div class="ua-tabs" id="ua_tabs"></div></div>
+      <div id="ua_list"></div></div>`;
+
+    const fila = p => {
+      const R = ROL_INFO[p.rol] || ROL_INFO.pendiente, pr = problema(p), nm = CON_MODULOS.includes(p.rol) ? permDe(p.id).length : 0;
+      return `<button class="ua-row" data-ed="${esc(p.id)}" title="Editar ${esc(p.email)}">
+        <span class="ua-u"><span class="ua-av ${R.cls}">${esc(iniciales(p.nombre || p.email))}</span><span class="ua-who"><b>${esc(p.nombre || p.email.replace(/@.*/, ''))}${p.id === S.user.id ? ' <em>(tú)</em>' : ''}</b><small>${esc(p.email)}</small></span></span>
+        <span><span class="ua-chip ${R.cls}">${R.t}</span></span>
+        <span class="ua-acc">${accesoDe(p).map(a => `<span>${esc(a)}</span>`).join('')}${nm ? `<small>${nm} módulo${nm === 1 ? '' : 's'} habilitado${nm === 1 ? '' : 's'}</small>` : ''}${pr ? `<span class="ua-warn">⚠ ${pr}</span>` : ''}</span>
+        <span class="ua-est${p.activo ? '' : ' off'}"><i></i>${p.activo ? 'Activo' : 'Inactivo'}</span>
+        <span class="ua-go">Editar ›</span></button>`;
     };
+    const pintarLista = () => {
+      const q = FILTRO.q.trim().toLowerCase();
+      const vis = perfiles.filter(p => (!FILTRO.rol || p.rol === FILTRO.rol) && (!q || (p.email + ' ' + (p.nombre || '')).toLowerCase().includes(q)));
+      el.querySelector('#ua_list').innerHTML = vis.length
+        ? `<div class="ua-list"><div class="ua-row ua-hd"><span>Usuario</span><span>Rol</span><span>Clientes y empresas</span><span>Estado</span><span></span></div>${vis.map(fila).join('')}</div>`
+        : `<div class="ua-empty">${perfiles.length ? 'Ningún usuario coincide con la búsqueda.' : 'Todavía no hay usuarios. Crea el primero con "+ Nuevo usuario".'}</div>`;
+      el.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => ficha(perfiles.find(p => p.id === b.dataset.ed)));
+    };
+    const pintarTabs = () => {
+      el.querySelector('#ua_tabs').innerHTML = [['', 'Todos']].concat(Object.keys(ROL_INFO).filter(cuenta).map(r => [r, ROL_INFO[r].t]))
+        .map(([r, t]) => `<button class="ua-tab${FILTRO.rol === r ? ' on' : ''}" data-rol="${r}">${t} <span>${cuenta(r)}</span></button>`).join('');
+      el.querySelectorAll('[data-rol]').forEach(b => b.onclick = () => { FILTRO.rol = b.dataset.rol; pintarTabs(); pintarLista(); });
+    };
+    if (FILTRO.rol && !cuenta(FILTRO.rol)) FILTRO.rol = '';
+    pintarTabs(); pintarLista();
+    el.querySelector('#ua_q').oninput = e => { FILTRO.q = e.target.value; pintarLista(); };
+    el.querySelector('#u_x').onclick = cerrarAdmin;
+    el.querySelector('#ua_new').onclick = () => ficha(null);
+
+    /* Ficha lateral: p = usuario a editar, o null para crear uno nuevo. Guarda solo a ese usuario. */
+    function ficha(p) {
+      const nuevo = !p, yo = !nuevo && p.id === S.user.id, esAdm = !nuevo && p.rol === 'admin_core';
+      const mis = nuevo ? [] : asigDe(p.id), miPerm = nuevo ? {} : Object.fromEntries(perms.filter(x => x.usuario_id === p.id).map(x => [x.modulo, x]));
+      const rolIni = !nuevo && ROLES_ASIG.includes(p.rol) ? p.rol : '';
+      const tarjeta = (name, val, on, t, d) => `<label class="ua-role${on ? ' sel' : ''}"><input type="radio" name="${name}" value="${val}"${on ? ' checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`;
+      const cliente = g => {
+        const a = mis.find(x => x.grupo_id === g.id), alg = !!(a && a.empresas && a.empresas.length), es = EMP[g.id] || [], rn = 'ua_al_' + g.id;
+        return `<div class="ua-cli${a ? ' on' : ''}${alg ? ' alg' : ''}" data-cli="${esc(g.id)}">
+          <label class="ua-chk"><input type="checkbox" data-g${a ? ' checked' : ''}> <b>${esc(g.nombre)}</b> <span class="note">${es.length} empresa${es.length === 1 ? '' : 's'}</span></label>
+          <div class="ua-sub">
+            <label class="ua-chk"><input type="radio" name="${esc(rn)}" value="todas"${alg ? '' : ' checked'}> Todas sus empresas <span class="note">(incluye las que se agreguen después)</span></label>
+            <label class="ua-chk"><input type="radio" name="${esc(rn)}" value="alg"${alg ? ' checked' : ''}> Solo algunas</label>
+            <div class="ua-emps">${es.map(e => `<label class="ua-chk"><input type="checkbox" data-e="${esc(e.id)}"${alg && a.empresas.includes(e.id) ? ' checked' : ''}> ${esc(nomEmp(e))}</label>`).join('') || '<span class="note">Este cliente aún no tiene empresas.</span>'}</div>
+          </div></div>`;
+      };
+      const modulo = m => { const x = miPerm[m.id] || {};
+        return `<tr data-m="${esc(m.id)}" data-cliente="${m.cliente ? 1 : 0}"><td>${esc(m.nombre)} <span class="note">${esc(m.seccion)}${m.cliente ? '' : ' · solo CORE'}</span></td>${['ver', 'descargar', 'editar'].map(k => `<td><input type="checkbox" data-k="${k}"${x[k] ? ' checked' : ''} aria-label="${k} ${esc(m.nombre)}"></td>`).join('')}</tr>`; };
+
+      const w = document.createElement('div'); w.id = 'ua_f';
+      w.innerHTML = `<div class="ua-scrim"></div><aside class="ua-dw" role="dialog" aria-modal="true" aria-labelledby="ua_t">
+        <header><div><h2 id="ua_t">${nuevo ? 'Nuevo usuario' : 'Editar usuario'}</h2><div class="note" id="ua_sub">${nuevo ? 'Completa los datos, elige el rol y a qué clientes tendrá acceso.' : esc(p.email)}</div></div><button class="ua-x" id="ua_x" aria-label="Cerrar">×</button></header>
+        <div class="ua-body">
+          <section class="ua-sec"><h3>Datos de la persona</h3>
+            <div class="ua-grid">${nuevo ? '<div><label class="ua-l" for="ua_e">Correo</label><input id="ua_e" type="email" placeholder="persona@empresa.com" autocomplete="off"></div>' : ''}
+              <div><label class="ua-l" for="ua_n">Nombre</label><input id="ua_n" type="text" value="${esc(nuevo ? '' : p.nombre)}" placeholder="Nombre y apellido" autocomplete="off"></div></div>
+            ${nuevo ? '' : `<label class="ua-chk"><input type="checkbox" id="ua_act"${p.activo ? ' checked' : ''}${yo ? ' disabled' : ''}> Usuario activo <span class="note">${yo ? '(no puedes desactivar tu propio usuario)' : '(si lo desmarcas, no podrá entrar)'}</span></label>`}
+          </section>
+          ${esAdm ? '<section class="ua-sec"><div class="ua-info">Administrador CORE: tiene acceso total a todos los clientes. Este rol se asigna y se retira solo desde Supabase.</div></section>' : `
+          <section class="ua-sec"><h3>Rol</h3>
+            ${!nuevo && p.rol === 'pendiente' ? '<div class="ua-info warn">Este usuario todavía no tiene rol; por eso no puede entrar. Elige uno.</div>' : ''}
+            <div class="ua-roles">${ROLES_ASIG.map(r => tarjeta('ua_rol', r, rolIni === r, ROL_INFO[r].t, ROL_INFO[r].d)).join('')}</div>
+          </section>
+          <section class="ua-sec"><h3>Clientes y empresas que verá</h3>
+            ${grupos.length ? grupos.map(cliente).join('') : '<div class="ua-info warn">Aún no hay clientes. Créalos primero en "Clientes y empresas".</div>'}
+          </section>
+          <section class="ua-sec" id="ua_modsec" hidden><h3>Módulos</h3>
+            <p class="note" style="margin:0 0 8px">"Editar" incluye crear y eliminar. Inicio siempre es visible.</p>
+            <div class="ua-quick"><button type="button" data-q="ver">Solo lectura</button><button type="button" data-q="todo">Marcar todo</button><button type="button" data-q="nada">Quitar todo</button></div>
+            <table class="ua-mt"><thead><tr><th>Módulo</th><th>Ver</th><th>Descargar</th><th>Editar</th></tr></thead><tbody>${mods.map(modulo).join('')}</tbody></table>
+          </section>
+          ${nuevo ? `<section class="ua-sec"><h3>Cómo entrará</h3>
+            <div class="ua-roles">${tarjeta('ua_modo', 'invitar', true, 'Invitación por correo', 'Le llega un enlace y crea su propia contraseña. El plan gratuito envía pocos correos por hora.')}${tarjeta('ua_modo', 'clave', false, 'Contraseña temporal', 'Tú defines la contraseña y se la entregas por un canal seguro.')}</div>
+            <div class="ua-pw" id="ua_pw" hidden><input id="ua_cl" type="text" placeholder="Mínimo 8 caracteres" autocomplete="off" aria-label="Contraseña temporal"><button type="button" id="ua_gen">Generar</button></div>
+          </section>` : ''}`}
+        </div>
+        <footer><span class="ua-err" id="ua_err" role="alert"></span><button id="ua_c">Cancelar</button><button class="pri" id="ua_s">${nuevo ? 'Crear usuario' : 'Guardar cambios'}</button></footer></aside>`;
+      el.appendChild(w);
+      const q = s => w.querySelector(s), qa = s => [...w.querySelectorAll(s)];
+      let refrescar = false;
+      const cerrar = () => { w.remove(); if (refrescar) abrirAdmin('usr'); };
+      q('.ua-scrim').onclick = cerrar; q('#ua_x').onclick = cerrar; q('#ua_c').onclick = cerrar;
+      w.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+      const err = t => (q('#ua_err').textContent = t || '');
+      const rolSel = () => esAdm ? 'admin_core' : ((q('[name=ua_rol]:checked') || {}).value || '');
+      const sync = () => {
+        qa('.ua-role').forEach(l => l.classList.toggle('sel', l.querySelector('input').checked));
+        qa('.ua-cli').forEach(c => { c.classList.toggle('on', c.querySelector('[data-g]').checked); c.classList.toggle('alg', (c.querySelector('input[type=radio]:checked') || {}).value === 'alg'); });
+        const r = rolSel(), ms = q('#ua_modsec');
+        if (ms) { ms.hidden = !CON_MODULOS.includes(r); q('.ua-mt').classList.toggle('solo-cli', r === 'colaborador_cliente'); }
+        const pw = q('#ua_pw'); if (pw) pw.hidden = (q('[name=ua_modo]:checked') || {}).value !== 'clave';
+      };
+      w.addEventListener('change', e => {
+        const t = e.target, k = t.dataset && t.dataset.k;
+        if (k) { const tr = t.closest('tr'); if (k !== 'ver' && t.checked) tr.querySelector('[data-k=ver]').checked = true; if (k === 'ver' && !t.checked) tr.querySelectorAll('[data-k]').forEach(i => (i.checked = false)); }
+        err(''); sync();
+      });
+      qa('[data-q]').forEach(b => b.onclick = () => qa('.ua-mt tbody tr').forEach(tr => {
+        const oculto = q('.ua-mt').classList.contains('solo-cli') && tr.dataset.cliente === '0';
+        tr.querySelectorAll('[data-k]').forEach(i => (i.checked = !oculto && (b.dataset.q === 'todo' || (b.dataset.q === 'ver' && i.dataset.k === 'ver'))));
+      }));
+      const gen = q('#ua_gen');
+      if (gen) gen.onclick = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'; q('#ua_cl').value = [...crypto.getRandomValues(new Uint32Array(12))].map(x => A[x % A.length]).join(''); err(''); };
+      sync(); setTimeout(() => { const f = q('#ua_e') || q('#ua_n'); if (f) f.focus(); }, 60);
+
+      const leerAcceso = () => qa('.ua-cli').filter(c => c.querySelector('[data-g]').checked).map(c => { const alg = c.classList.contains('alg'); return { grupo: c.dataset.cli, alg, empresas: alg ? [...c.querySelectorAll('[data-e]:checked')].map(i => i.dataset.e) : null }; });
+      const leerModulos = (uid, rol) => qa('.ua-mt tbody tr').filter(tr => rol !== 'colaborador_cliente' || tr.dataset.cliente === '1')
+        .map(tr => ({ usuario_id: uid, modulo: tr.dataset.m, ver: tr.querySelector('[data-k=ver]').checked, descargar: tr.querySelector('[data-k=descargar]').checked, editar: tr.querySelector('[data-k=editar]').checked }))
+        .filter(f => f.ver || f.descargar || f.editar);
+
+      q('#ua_s').onclick = async () => {
+        const btn = q('#ua_s'), nombre = q('#ua_n').value.trim(), rol = rolSel(), acc = esAdm ? [] : leerAcceso(), conMods = CON_MODULOS.includes(rol);
+        const email = nuevo ? q('#ua_e').value.trim().toLowerCase() : p.email;
+        if (nuevo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err('Escribe un correo válido.');
+        if (nuevo && perfiles.some(x => (x.email || '').toLowerCase() === email)) return err('Ese correo ya tiene usuario.');
+        if (!nombre) return err('Escribe el nombre de la persona.');
+        if (!esAdm) {
+          if (!rol) return err('Elige un rol.');
+          if (!acc.length) return err('Marca al menos un cliente.');
+          const sinE = acc.find(a => a.alg && !a.empresas.length);
+          if (sinE) return err(`Marca al menos una empresa de ${gNom(sinE.grupo)}, o elige "Todas sus empresas".`);
+          if (conMods && !leerModulos('', rol).length) return err('Marca al menos un módulo.');
+        }
+        const modo = nuevo ? q('[name=ua_modo]:checked').value : '', clave = nuevo && modo === 'clave' ? q('#ua_cl').value : '';
+        if (nuevo && modo === 'clave' && clave.length < 8) return err('La contraseña temporal debe tener al menos 8 caracteres.');
+        const rotulo = btn.textContent; btn.disabled = true; btn.textContent = nuevo ? 'Creando…' : 'Guardando…'; err('');
+        const fallo = t => { btn.disabled = false; btn.textContent = rotulo; err(t); };
+        let id = nuevo ? '' : p.id, reparar = false;
+        if (nuevo) {
+          const { data, error } = await sb.functions.invoke('usuarios', { body: { email, nombre, rol, grupo: acc[0].grupo, empresas: acc[0].empresas, modo, clave, redirectTo: location.origin + '/' } });
+          if (error) {
+            let t = error.message || ''; try { const j = await error.context.json(); if (j && j.error) t = j.error; } catch (_) {}
+            const det = (error.name || '') + ': ' + (error.message || '') + (error.context && error.context.status ? ' (HTTP ' + error.context.status + ')' : '');
+            if (/Failed to send|not found|404|FunctionsFetchError|FunctionsRelayError/i.test(t + det)) t = 'no responde la función "usuarios" en Supabase (Edge Functions). Detalle: ' + det;
+            return fallo('No se pudo crear: ' + t);
+          }
+          if (data && data.error) return fallo('No se pudo crear: ' + data.error);
+          id = data.id; reparar = !!data.aviso; refrescar = true;   // "aviso": la función creó la cuenta pero no pudo guardar rol o cliente; se completa aquí
+        }
+        const errores = [], anota = r => { if (r && r.error) errores.push(r.error.message); };
+        if (!nuevo || reparar) {
+          const upd = { nombre }; if (nuevo) upd.activo = true; else if (!yo) upd.activo = q('#ua_act').checked; if (!esAdm) upd.rol = rol;
+          anota(await sb.from('perfiles').update(upd).eq('id', id));
+        }
+        if (!esAdm) {
+          for (const g of grupos) {
+            const a = acc.find(x => x.grupo === g.id);
+            if (a) { if (nuevo && !reparar && g.id === acc[0].grupo) continue; anota(await sb.from('asignaciones').upsert({ usuario_id: id, grupo_id: g.id, empresas: a.empresas })); }
+            else if (mis.some(x => x.grupo_id === g.id)) anota(await sb.from('asignaciones').delete().eq('usuario_id', id).eq('grupo_id', g.id));
+          }
+          if (conMods) { anota(await sb.from('permisos').delete().eq('usuario_id', id)); anota(await sb.from('permisos').insert(leerModulos(id, rol))); }
+        }
+        if (errores.length) { refrescar = true; return fallo((nuevo ? 'El usuario se creó, pero no' : 'No') + ' se pudo guardar todo: ' + errores[0] + '. Cierra y revisa la lista.'); }
+        if (!nuevo) { w.remove(); aviso('Cambios guardados.'); return abrirAdmin('usr'); }
+        const url = location.origin + '/';
+        q('#ua_sub').textContent = email;
+        q('.ua-body').innerHTML = `<div class="ua-done"><div class="ua-tick">✓</div><h3>Usuario creado</h3><p>${esc(nombre)} · ${ROL_INFO[rol].t} · ${acc.map(a => esc(gNom(a.grupo))).join(', ')}</p>
+          ${modo === 'clave' ? `<div class="ua-cred"><div><span>Dirección</span><b>${esc(url)}</b></div><div><span>Correo</span><b>${esc(email)}</b></div><div><span>Contraseña temporal</span><b>${esc(clave)}</b></div></div>
+            <button type="button" id="ua_cp">Copiar datos de acceso</button><p class="note">Entrégalos por un canal seguro. La contraseña no se volverá a mostrar.</p>`
+          : `<p>Se envió una invitación a <b>${esc(email)}</b>.</p><p class="note">Pídele que revise también la carpeta de spam. El enlace le permite crear su contraseña.</p>`}</div>`;
+        q('.ua-dw>footer').innerHTML = '<button class="pri" id="ua_ok">Listo</button>'; q('#ua_ok').onclick = cerrar;
+        const cp = q('#ua_cp');
+        if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(`CORE · ${url}\nCorreo: ${email}\nContraseña temporal: ${clave}`); cp.textContent = 'Copiado ✓'; } catch (_) { cp.textContent = 'No se pudo copiar: selecciónalos a mano'; } };
+      };
+    }
   }
 
   /* ---------- Conexión SUNAT · SIRE (solo administrador) ---------- */
