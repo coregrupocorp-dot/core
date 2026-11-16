@@ -118,6 +118,11 @@
   #usr .ua-quick{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}#usr .ua-quick button{padding:4px 10px;font-size:12.5px}
   #usr .ua-mt td:not(:first-child),#usr .ua-mt th:not(:first-child){text-align:center;width:78px}
   #usr .ua-mt.solo-cli tr[data-cliente="0"]{display:none}
+  #usr .ua-mt tr.ua-sh th{background:var(--hover,#f5f7fc);font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut,#59617f);padding-top:9px;padding-bottom:9px}
+  #usr .ua-mt tr[data-m] td:first-child{padding-left:16px}
+  #usr .ua-mt thead th{position:sticky;top:0;background:var(--surface,#fff);z-index:1}
+  #usr #ua_mc{text-transform:none;letter-spacing:0;font-weight:400}
+  #usr #ua_modsec.sin-rol>:not(h3):not(#ua_mrol),#usr #ua_modsec.sin-rol #ua_mc,#usr #ua_modsec:not(.sin-rol) #ua_mrol{display:none}
   #usr .ua-pw{display:flex;gap:8px;margin-top:10px}#usr .ua-pw[hidden]{display:none}#usr .ua-pw input{font-family:var(--f-num,monospace)}
   #usr .ua-done{text-align:center;padding:18px 4px;display:flex;flex-direction:column;gap:10px;align-items:center}
   #usr .ua-done h3{font-size:18px;text-transform:none;letter-spacing:0;color:var(--ink,#0e1433);margin:0}#usr .ua-done p{margin:0}
@@ -283,7 +288,8 @@
   function puede(m, que) { // que: 'ver' | 'descargar' | 'editar'
     const r = S.perfil.rol;
     if (vistaDeCliente() && !esCliente(m)) return false;
-    if (r === 'admin_core' || r === 'gerente_cliente') return true;
+    if (r === 'admin_core') return true;
+    if (r === 'gerente_cliente' && !Object.keys(S.perm).length) return true;   // gerente sin módulos limitados: todo
     if (m === 'inicio' && que === 'ver') return true;
     const p = S.perm[m]; if (!p) return false;
     return que === 'ver' ? (p.ver || p.editar) : !!p[que];
@@ -386,13 +392,14 @@
 
   /* ---------- Usuarios y permisos: lista con buscador y ficha lateral para crear o editar ---------- */
   const ROL_INFO = {
-    gerente_cliente: { t: 'Gerente', cls: 'r-ger', d: 'Cliente. Ve y gestiona todo lo de sus empresas: crear, editar, eliminar y descargar.' },
+    gerente_cliente: { t: 'Gerente', cls: 'r-ger', d: 'Cliente. Parte con todos los módulos y acciones de sus empresas; abajo puedes quitarle los que no deba ver.' },
     colaborador_cliente: { t: 'Colaborador', cls: 'r-col', d: 'Cliente. Solo los módulos y acciones que marques.' },
     equipo_core: { t: 'Equipo CORE', cls: 'r-eq', d: 'Personal de CORE. Vista CORE de los clientes asignados, solo los módulos que marques.' },
     admin_core: { t: 'Administrador CORE', cls: 'r-adm', d: 'Acceso total a todos los clientes.' },
     pendiente: { t: 'Sin acceso', cls: 'r-pen', d: 'Existe pero no puede entrar.' } };
   const ROLES_ASIG = ['gerente_cliente', 'colaborador_cliente', 'equipo_core'];   // los únicos que se asignan desde la plataforma
-  const CON_MODULOS = ['colaborador_cliente', 'equipo_core'];
+  const CON_MODULOS = ['colaborador_cliente', 'equipo_core'];   // sin módulos marcados no ven nada; el gerente sin filas en "permisos" lo ve todo
+  const VISTA_CLIENTE = ['gerente_cliente', 'colaborador_cliente'];   // no ven los módulos "solo CORE"
   const FILTRO = { q: '', rol: '' };
   const iniciales = s => ((s || '').replace(/@.*/, '').split(/[\s._+-]+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('') || 'U').toUpperCase();
   const aviso = t => { try { toast(t); } catch (_) { alert(t); } }; // eslint-disable-line no-undef
@@ -408,6 +415,9 @@
     const problema = p => !p.activo || p.rol === 'admin_core' ? '' : p.rol === 'pendiente' ? 'Falta asignarle un rol' : !asigDe(p.id).length ? 'Sin cliente asignado: no podrá entrar'
       : CON_MODULOS.includes(p.rol) && !permDe(p.id).length ? 'Sin módulos habilitados' : '';
     const cuenta = r => perfiles.filter(p => !r || p.rol === r).length;
+    const modsDe = rol => mods.filter(m => m.cliente || !VISTA_CLIENTE.includes(rol));
+    const resumenMods = p => { const n = permDe(p.id).length, t = modsDe(p.rol).length;
+      return p.rol === 'gerente_cliente' ? (n ? `${n} de ${t} módulos` : 'Todos los módulos') : CON_MODULOS.includes(p.rol) && n ? `${n} de ${t} módulos` : ''; };
 
     el.innerHTML = `<div class="bx">
       <div class="ua-top"><div><div class="note ua-kick">Administración CORE</div><h2>Usuarios y permisos</h2><p class="note">Quién entra a la plataforma, con qué rol y a qué clientes y empresas.</p></div>
@@ -416,11 +426,11 @@
       <div id="ua_list"></div></div>`;
 
     const fila = p => {
-      const R = ROL_INFO[p.rol] || ROL_INFO.pendiente, pr = problema(p), nm = CON_MODULOS.includes(p.rol) ? permDe(p.id).length : 0;
+      const R = ROL_INFO[p.rol] || ROL_INFO.pendiente, pr = problema(p), rm = resumenMods(p);
       return `<button class="ua-row" data-ed="${esc(p.id)}" title="Editar ${esc(p.email)}">
         <span class="ua-u"><span class="ua-av ${R.cls}">${esc(iniciales(p.nombre || p.email))}</span><span class="ua-who"><b>${esc(p.nombre || p.email.replace(/@.*/, ''))}${p.id === S.user.id ? ' <em>(tú)</em>' : ''}</b><small>${esc(p.email)}</small></span></span>
         <span><span class="ua-chip ${R.cls}">${R.t}</span></span>
-        <span class="ua-acc">${accesoDe(p).map(a => `<span>${esc(a)}</span>`).join('')}${nm ? `<small>${nm} módulo${nm === 1 ? '' : 's'} habilitado${nm === 1 ? '' : 's'}</small>` : ''}${pr ? `<span class="ua-warn">⚠ ${pr}</span>` : ''}</span>
+        <span class="ua-acc">${accesoDe(p).map(a => `<span>${esc(a)}</span>`).join('')}${rm ? `<small>${rm}</small>` : ''}${pr ? `<span class="ua-warn">⚠ ${pr}</span>` : ''}</span>
         <span class="ua-est${p.activo ? '' : ' off'}"><i></i>${p.activo ? 'Activo' : 'Inactivo'}</span>
         <span class="ua-go">Editar ›</span></button>`;
     };
@@ -446,7 +456,8 @@
     /* Ficha lateral: p = usuario a editar, o null para crear uno nuevo. Guarda solo a ese usuario. */
     function ficha(p) {
       const nuevo = !p, yo = !nuevo && p.id === S.user.id, esAdm = !nuevo && p.rol === 'admin_core';
-      const mis = nuevo ? [] : asigDe(p.id), miPerm = nuevo ? {} : Object.fromEntries(perms.filter(x => x.usuario_id === p.id).map(x => [x.modulo, x]));
+      const mis = nuevo ? [] : asigDe(p.id), miPerm = nuevo ? {} : Object.fromEntries(permDe(p.id).map(x => [x.modulo, x]));
+      const ACC = ['ver', 'descargar', 'editar'];
       const rolIni = !nuevo && ROLES_ASIG.includes(p.rol) ? p.rol : '';
       const tarjeta = (name, val, on, t, d) => `<label class="ua-role${on ? ' sel' : ''}"><input type="radio" name="${name}" value="${val}"${on ? ' checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`;
       const cliente = g => {
@@ -459,8 +470,9 @@
             <div class="ua-emps">${es.map(e => `<label class="ua-chk"><input type="checkbox" data-e="${esc(e.id)}"${alg && a.empresas.includes(e.id) ? ' checked' : ''}> ${esc(nomEmp(e))}</label>`).join('') || '<span class="note">Este cliente aún no tiene empresas.</span>'}</div>
           </div></div>`;
       };
-      const modulo = m => { const x = miPerm[m.id] || {};
-        return `<tr data-m="${esc(m.id)}" data-cliente="${m.cliente ? 1 : 0}"><td>${esc(m.nombre)} <span class="note">${esc(m.seccion)}${m.cliente ? '' : ' · solo CORE'}</span></td>${['ver', 'descargar', 'editar'].map(k => `<td><input type="checkbox" data-k="${k}"${x[k] ? ' checked' : ''} aria-label="${k} ${esc(m.nombre)}"></td>`).join('')}</tr>`; };
+      // Checklist de módulos agrupado como el menú: la fila de cada sección marca o quita la sección completa.
+      const modulo = m => `<tr data-m="${esc(m.id)}" data-sec="${esc(m.seccion)}" data-cliente="${m.cliente ? 1 : 0}"><td>${esc(m.nombre)}${m.cliente ? '' : ' <span class="note">solo CORE</span>'}</td>${ACC.map(k => `<td><input type="checkbox" data-k="${k}" aria-label="${k} ${esc(m.nombre)}"></td>`).join('')}</tr>`;
+      const checklist = [...new Set(mods.map(m => m.seccion))].map(s => `<tr class="ua-sh" data-sec-h="${esc(s)}"><th scope="row">${esc(s || 'Otros')}</th>${ACC.map(k => `<th><input type="checkbox" data-sk="${k}" aria-label="${k} toda la sección ${esc(s)}"></th>`).join('')}</tr>${mods.filter(m => m.seccion === s).map(modulo).join('')}`).join('');
 
       const w = document.createElement('div'); w.id = 'ua_f';
       w.innerHTML = `<div class="ua-scrim"></div><aside class="ua-dw" role="dialog" aria-modal="true" aria-labelledby="ua_t">
@@ -479,10 +491,11 @@
           <section class="ua-sec"><h3>Clientes y empresas que verá</h3>
             ${grupos.length ? grupos.map(cliente).join('') : '<div class="ua-info warn">Aún no hay clientes. Créalos primero en "Clientes y empresas".</div>'}
           </section>
-          <section class="ua-sec" id="ua_modsec" hidden><h3>Módulos</h3>
-            <p class="note" style="margin:0 0 8px">"Editar" incluye crear y eliminar. Inicio siempre es visible.</p>
-            <div class="ua-quick"><button type="button" data-q="ver">Solo lectura</button><button type="button" data-q="todo">Marcar todo</button><button type="button" data-q="nada">Quitar todo</button></div>
-            <table class="ua-mt"><thead><tr><th>Módulo</th><th>Ver</th><th>Descargar</th><th>Editar</th></tr></thead><tbody>${mods.map(modulo).join('')}</tbody></table>
+          <section class="ua-sec" id="ua_modsec"><h3>Módulos y acciones <span id="ua_mc"></span></h3>
+            <div class="ua-info" id="ua_mrol">Elige un rol arriba y aquí podrás marcar qué módulos ve esta persona y qué puede hacer en cada uno.</div>
+            <p class="note" style="margin:0 0 8px">Marca lo que esta persona puede hacer en cada módulo; lo que no marques queda bloqueado y no aparece en su menú. "Editar" incluye crear y eliminar. Inicio siempre es visible. <span id="ua_mnote"></span></p>
+            <div class="ua-quick"><button type="button" data-q="todo">Marcar todo</button><button type="button" data-q="ver">Solo lectura</button><button type="button" data-q="nada">Quitar todo</button></div>
+            <table class="ua-mt"><thead><tr><th>Módulo</th><th>Ver</th><th>Descargar</th><th>Editar</th></tr></thead><tbody>${checklist}</tbody></table>
           </section>
           ${nuevo ? `<section class="ua-sec"><h3>Cómo entrará</h3>
             <div class="ua-roles">${tarjeta('ua_modo', 'invitar', true, 'Invitación por correo', 'Le llega un enlace y crea su propia contraseña. El plan gratuito envía pocos correos por hora.')}${tarjeta('ua_modo', 'clave', false, 'Contraseña temporal', 'Tú defines la contraseña y se la entregas por un canal seguro.')}</div>
@@ -498,33 +511,51 @@
       w.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
       const err = t => (q('#ua_err').textContent = t || '');
       const rolSel = () => esAdm ? 'admin_core' : ((q('[name=ua_rol]:checked') || {}).value || '');
+      const filasMod = rol => qa('.ua-mt tr[data-m]').filter(tr => tr.dataset.cliente === '1' || !VISTA_CLIENTE.includes(rol));   // las que ese rol puede tener
+      const caja = (tr, k) => tr.querySelector(`[data-k=${k}]`);
+      // Descargar o editar exigen ver; quitar "ver" quita todo lo del módulo.
+      const fijar = (tr, k, v) => { caja(tr, k).checked = v; if (k !== 'ver' && v) caja(tr, 'ver').checked = true; if (k === 'ver' && !v) ACC.forEach(a => (caja(tr, a).checked = false)); };
+      let tocado = false;   // mientras no toquen el checklist, cambiar de rol trae lo guardado o lo propio del rol
+      const porDefecto = r => { const todo = r === 'gerente_cliente' && !Object.keys(miPerm).length;
+        qa('.ua-mt tr[data-m]').forEach(tr => ACC.forEach(k => (caja(tr, k).checked = todo || !!(miPerm[tr.dataset.m] || {})[k]))); };
       const sync = () => {
         qa('.ua-role').forEach(l => l.classList.toggle('sel', l.querySelector('input').checked));
         qa('.ua-cli').forEach(c => { c.classList.toggle('on', c.querySelector('[data-g]').checked); c.classList.toggle('alg', (c.querySelector('input[type=radio]:checked') || {}).value === 'alg'); });
         const r = rolSel(), ms = q('#ua_modsec');
-        if (ms) { ms.hidden = !CON_MODULOS.includes(r); q('.ua-mt').classList.toggle('solo-cli', r === 'colaborador_cliente'); }
+        if (ms) {
+          ms.classList.toggle('sin-rol', !ROLES_ASIG.includes(r)); q('.ua-mt').classList.toggle('solo-cli', VISTA_CLIENTE.includes(r));
+          const fs = filasMod(r);
+          qa('.ua-mt tr[data-sec-h]').forEach(h => { const de = fs.filter(tr => tr.dataset.sec === h.dataset.secH); h.hidden = !de.length;
+            ACC.forEach(k => { const i = h.querySelector(`[data-sk=${k}]`), n = de.filter(tr => caja(tr, k).checked).length; i.checked = !!n && n === de.length; i.indeterminate = n > 0 && n < de.length; }); });
+          q('#ua_mc').textContent = `· ${fs.filter(tr => caja(tr, 'ver').checked).length} de ${fs.length}`;
+          q('#ua_mnote').textContent = r === 'gerente_cliente' ? 'Con todo marcado, el gerente también verá los módulos que se agreguen después.' : '';
+        }
         const pw = q('#ua_pw'); if (pw) pw.hidden = (q('[name=ua_modo]:checked') || {}).value !== 'clave';
       };
       w.addEventListener('change', e => {
-        const t = e.target, k = t.dataset && t.dataset.k;
-        if (k) { const tr = t.closest('tr'); if (k !== 'ver' && t.checked) tr.querySelector('[data-k=ver]').checked = true; if (k === 'ver' && !t.checked) tr.querySelectorAll('[data-k]').forEach(i => (i.checked = false)); }
+        const t = e.target, d = t.dataset || {};
+        if (d.k) { fijar(t.closest('tr'), d.k, t.checked); tocado = true; }
+        if (d.sk) { const s = t.closest('tr').dataset.secH; filasMod(rolSel()).filter(tr => tr.dataset.sec === s).forEach(tr => fijar(tr, d.sk, t.checked)); tocado = true; }
+        if (t.name === 'ua_rol' && !tocado) porDefecto(t.value);
         err(''); sync();
       });
-      qa('[data-q]').forEach(b => b.onclick = () => qa('.ua-mt tbody tr').forEach(tr => {
-        const oculto = q('.ua-mt').classList.contains('solo-cli') && tr.dataset.cliente === '0';
-        tr.querySelectorAll('[data-k]').forEach(i => (i.checked = !oculto && (b.dataset.q === 'todo' || (b.dataset.q === 'ver' && i.dataset.k === 'ver'))));
-      }));
+      qa('[data-q]').forEach(b => b.onclick = () => { const k = b.dataset.q, fs = filasMod(rolSel());
+        qa('.ua-mt tr[data-m]').forEach(tr => ACC.forEach(a => (caja(tr, a).checked = fs.includes(tr) && (k === 'todo' || (k === 'ver' && a === 'ver')))));
+        tocado = true; err(''); sync(); });
+      if (!esAdm) porDefecto(rolIni);
       const gen = q('#ua_gen');
       if (gen) gen.onclick = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'; q('#ua_cl').value = [...crypto.getRandomValues(new Uint32Array(12))].map(x => A[x % A.length]).join(''); err(''); };
       sync(); setTimeout(() => { const f = q('#ua_e') || q('#ua_n'); if (f) f.focus(); }, 60);
 
       const leerAcceso = () => qa('.ua-cli').filter(c => c.querySelector('[data-g]').checked).map(c => { const alg = c.classList.contains('alg'); return { grupo: c.dataset.cli, alg, empresas: alg ? [...c.querySelectorAll('[data-e]:checked')].map(i => i.dataset.e) : null }; });
-      const leerModulos = (uid, rol) => qa('.ua-mt tbody tr').filter(tr => rol !== 'colaborador_cliente' || tr.dataset.cliente === '1')
-        .map(tr => ({ usuario_id: uid, modulo: tr.dataset.m, ver: tr.querySelector('[data-k=ver]').checked, descargar: tr.querySelector('[data-k=descargar]').checked, editar: tr.querySelector('[data-k=editar]').checked }))
+      const leerModulos = (uid, rol) => filasMod(rol)
+        .map(tr => ({ usuario_id: uid, modulo: tr.dataset.m, ver: caja(tr, 'ver').checked, descargar: caja(tr, 'descargar').checked, editar: caja(tr, 'editar').checked }))
         .filter(f => f.ver || f.descargar || f.editar);
+      // Gerente con todo marcado = acceso total: se guarda sin filas en "permisos" (así también recibe los módulos nuevos).
+      const esTotal = (rol, filas) => rol === 'gerente_cliente' && filas.length === filasMod(rol).length && filas.every(f => f.ver && f.descargar && f.editar);
 
       q('#ua_s').onclick = async () => {
-        const btn = q('#ua_s'), nombre = q('#ua_n').value.trim(), rol = rolSel(), acc = esAdm ? [] : leerAcceso(), conMods = CON_MODULOS.includes(rol);
+        const btn = q('#ua_s'), nombre = q('#ua_n').value.trim(), rol = rolSel(), acc = esAdm ? [] : leerAcceso();
         const email = nuevo ? q('#ua_e').value.trim().toLowerCase() : p.email;
         if (nuevo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err('Escribe un correo válido.');
         if (nuevo && perfiles.some(x => (x.email || '').toLowerCase() === email)) return err('Ese correo ya tiene usuario.');
@@ -534,7 +565,7 @@
           if (!acc.length) return err('Marca al menos un cliente.');
           const sinE = acc.find(a => a.alg && !a.empresas.length);
           if (sinE) return err(`Marca al menos una empresa de ${gNom(sinE.grupo)}, o elige "Todas sus empresas".`);
-          if (conMods && !leerModulos('', rol).length) return err('Marca al menos un módulo.');
+          if (!leerModulos('', rol).length) return err('Marca al menos un módulo.');
         }
         const modo = nuevo ? q('[name=ua_modo]:checked').value : '', clave = nuevo && modo === 'clave' ? q('#ua_cl').value : '';
         if (nuevo && modo === 'clave' && clave.length < 8) return err('La contraseña temporal debe tener al menos 8 caracteres.');
@@ -563,7 +594,9 @@
             if (a) { if (nuevo && !reparar && g.id === acc[0].grupo) continue; anota(await sb.from('asignaciones').upsert({ usuario_id: id, grupo_id: g.id, empresas: a.empresas })); }
             else if (mis.some(x => x.grupo_id === g.id)) anota(await sb.from('asignaciones').delete().eq('usuario_id', id).eq('grupo_id', g.id));
           }
-          if (conMods) { anota(await sb.from('permisos').delete().eq('usuario_id', id)); anota(await sb.from('permisos').insert(leerModulos(id, rol))); }
+          const filas = leerModulos(id, rol);
+          anota(await sb.from('permisos').delete().eq('usuario_id', id));
+          if (!esTotal(rol, filas)) anota(await sb.from('permisos').insert(filas));
         }
         if (errores.length) { refrescar = true; return fallo((nuevo ? 'El usuario se creó, pero no' : 'No') + ' se pudo guardar todo: ' + errores[0] + '. Cierra y revisa la lista.'); }
         if (!nuevo) { w.remove(); aviso('Cambios guardados.'); return abrirAdmin('usr'); }

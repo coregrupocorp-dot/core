@@ -91,7 +91,8 @@ begin
   if r = 'pendiente' then return jsonb_build_object('admin', false, 'rol', r, 'g', '{}'::jsonb, 'ver', '[]'::jsonb, 'edit', '[]'::jsonb); end if;
   select coalesce(jsonb_object_agg(a.grupo_id, case when a.empresas is null or cardinality(a.empresas) = 0 then 'null'::jsonb else to_jsonb(a.empresas) end), '{}'::jsonb)
     into g from asignaciones a where a.usuario_id = auth.uid();
-  if r = 'gerente_cliente' then
+  -- Gerente sin filas en "permisos": todo. Con filas: solo esos módulos (ver 003_modulos_gerente.sql).
+  if r = 'gerente_cliente' and not exists (select 1 from permisos p where p.usuario_id = auth.uid()) then
     return jsonb_build_object('admin', false, 'rol', r, 'g', g, 'ver', 'null'::jsonb, 'edit', 'null'::jsonb);
   end if;
   select coalesce(array_agg(distinct mc.coleccion) filter (where p.ver or p.editar), '{}'),
