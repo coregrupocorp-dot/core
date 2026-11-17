@@ -30,6 +30,8 @@ Crear usuarios usa la Edge Function `usuarios` (no permite crear `admin_core`; e
 - Vista CORE: todos los módulos.
 - Vista cliente: oculta los módulos con `modulos.cliente = false` (hoy `maestros` y `config`).
 - El admin cambia de vista desde su menú de usuario (se guarda en `localStorage`).
+- **Ver como cliente (todo su plan):** muestra lo que ve un Gerente con todo lo contratado por el cliente; no refleja los límites personales de cada usuario.
+- **Ver como esta persona** (ficha del usuario): el menú, módulos y permisos exactos de ese usuario (`core.como` en `localStorage`), con una barra "Viendo como …" y el botón "Salir de esta vista". Es una vista previa de la interfaz: los datos se siguen leyendo con los permisos del administrador.
 
 ## Qué es seguridad real y qué es solo interfaz
 | Control | Dónde se aplica |

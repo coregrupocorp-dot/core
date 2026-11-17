@@ -11,7 +11,7 @@
   window.CORE_SB = sb;
 
   const ROLES = { admin_core: 'Administrador CORE', equipo_core: 'Equipo CORE', gerente_cliente: 'Gerente', colaborador_cliente: 'Colaborador', pendiente: 'Sin acceso' };
-  const S = { user: null, perfil: null, grupo: null, grupos: [], modulos: [], perm: {}, empresas: null, vistaCliente: false, grupoMods: null };
+  const S = { user: null, perfil: null, grupo: null, grupos: [], modulos: [], perm: {}, empresas: null, vistaCliente: false, grupoMods: null, como: null };
   window.CORE_SESION = S;
   let listo; const LISTO = new Promise(r => (listo = r));
 
@@ -44,6 +44,9 @@
   #um .um-tx{display:flex;flex-direction:column;line-height:1.15;text-align:left}#um .um-tx b{font-size:12.5px;max-width:170px;overflow:hidden;text-overflow:ellipsis}#um .um-tx small{font-size:11px;opacity:.65}
   @media (max-width:1100px){#um .um-tx{display:none}}
   #umMenu{min-width:260px}#umMenu .um-hd{padding:8px 10px 10px;border-bottom:1px solid var(--line,#e2e8f0);margin-bottom:4px;display:flex;flex-direction:column;gap:2px}#umMenu .um-hd small{opacity:.65;font-size:12px}
+  #umMenu .um-tip{font-size:11.5px;opacity:.7;padding:2px 10px 8px;max-width:240px;line-height:1.35}
+  #comoBn{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;background:#9a5b00;color:#fff;border-radius:999px;padding:8px 10px 8px 18px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100vw - 32px)}
+  #comoBn button{border:0;border-radius:999px;background:#fff;color:#9a5b00;font-weight:600;padding:6px 12px;cursor:pointer}
   #umMenu button{display:flex;justify-content:space-between;gap:8px;width:100%}#umMenu button small{opacity:.6}#umMenu .um-out{color:var(--bad,#b42318)}
   #usr .fila{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:flex-start;text-align:left}#usr .fila>*{flex:0 0 auto;margin:0;display:inline-flex;align-items:center;gap:4px}#usr .fila input[type=checkbox],#usr .fila input[type=radio]{width:auto}
   /* ----- Usuarios y permisos: lista y ficha lateral ----- */
@@ -284,19 +287,26 @@
     const w = document.createElement('div'); w.className = 'rel'; w.id = 'um';
     w.innerHTML = `<button class="btn" id="umBtn" aria-haspopup="true" title="${esc(nom)}"><span class="um-av">${esc(ini)}</span><span class="um-tx"><b>${esc(nom)}</b><small>${esc(g.nombre || S.grupo)} · ${esc(ROLES[S.perfil.rol] || '')}</small></span></button>
       <div class="menu" id="umMenu" hidden>
-        <div class="um-hd"><b>${esc(nom)}</b><small>${esc(S.user.email)}</small><small>${esc(ROLES[S.perfil.rol] || '')}${S.perfil.rol === 'admin_core' ? ' · ' + (S.vistaCliente ? 'viendo como cliente' : 'vista CORE') : ''}</small></div>
+        <div class="um-hd"><b>${esc(nom)}</b><small>${esc(S.user.email)}</small><small>${esc(ROLES[S.perfil.rol] || '')}${S.perfil.rol === 'admin_core' ? ' · ' + (S.como ? 'viendo como ' + esc(S.como.nombre || S.como.email) : S.vistaCliente ? 'viendo como cliente (todo su plan)' : 'vista CORE') : ''}</small></div>
         ${S.grupos.length > 1 || S.perfil.rol === 'admin_core' ? `<button data-um="cliente">Cambiar cliente <small>${esc(g.nombre || '')}</small></button>` : ''}
-        ${S.perfil.rol === 'admin_core' ? `<button data-um="vista">${S.vistaCliente ? 'Volver a vista CORE' : 'Ver como cliente'}</button>` : ''}
+        ${S.perfil.rol === 'admin_core' ? `<button data-um="vista">${S.vistaCliente || S.como ? 'Volver a vista CORE' : 'Ver como cliente <small>todo su plan</small>'}</button>
+          ${S.como ? '' : '<div class="um-tip">Para ver como una persona: Usuarios y permisos → su ficha → "Ver como esta persona".</div>'}` : ''}
         <button data-um="salir" class="um-out">Salir</button>
       </div>`;
     top.appendChild(w);
+    if (S.como) {
+      const bn = document.createElement('div'); bn.id = 'comoBn';
+      bn.innerHTML = `<span>Viendo como <b>${esc(S.como.nombre || S.como.email)}</b> · ${esc(ROLES[S.como.rol] || '')}${S.como.enCliente ? '' : ` · <b>sin acceso a ${esc(g.nombre || S.grupo)}</b>`}</span><button type="button">Salir de esta vista</button>`;
+      bn.querySelector('button').onclick = () => { try { localStorage.removeItem('core.como'); localStorage.setItem('core.vista', 'core'); } catch (_) {} location.reload(); };
+      document.body.prepend(bn);
+    }
     const m = w.querySelector('#umMenu');
     w.querySelector('#umBtn').onclick = e => { e.stopPropagation(); m.hidden = !m.hidden; };
     document.addEventListener('click', e => { if (!w.contains(e.target)) m.hidden = true; });
     m.querySelectorAll('[data-um]').forEach(b => b.onclick = () => {
       const k = b.dataset.um;
       if (k === 'cliente') { try { sessionStorage.setItem('core.grupoPrevio', S.grupo); localStorage.removeItem('core.grupo'); } catch (_) {} location.reload(); }
-      if (k === 'vista') { try { localStorage.setItem('core.vista', S.vistaCliente ? 'core' : 'cliente'); } catch (_) {} location.reload(); }
+      if (k === 'vista') { try { localStorage.setItem('core.vista', S.vistaCliente || S.como ? 'core' : 'cliente'); localStorage.removeItem('core.como'); } catch (_) {} location.reload(); }
       if (k === 'salir') salir();
     });
   }
@@ -321,11 +331,27 @@
     const a = (asg || [])[0]; S.empresas = a && a.empresas && a.empresas.length ? a.empresas : null;
     try { S.vistaCliente = S.perfil.rol === 'admin_core' && localStorage.getItem('core.vista') === 'cliente'; } catch (_) { S.vistaCliente = false; }
     const gm = (S.grupos.find(x => x.id === S.grupo) || {}).modulos; S.grupoMods = Array.isArray(gm) ? gm : null;   // módulos contratados por el cliente (null = todos)
+    // "Ver como esta persona" (solo administrador): el menú y los permisos pasan a ser los de ese usuario.
+    let comoId = null; try { comoId = S.perfil.rol === 'admin_core' ? localStorage.getItem('core.como') : null; } catch (_) {}
+    if (comoId) {
+      const [{ data: pf }, { data: pp }, { data: pa }] = await Promise.all([
+        sb.from('perfiles').select('*').eq('id', comoId).maybeSingle(),
+        sb.from('permisos').select('*').eq('usuario_id', comoId),
+        sb.from('asignaciones').select('*').eq('usuario_id', comoId).eq('grupo_id', S.grupo)]);
+      if (pf && ['gerente_cliente', 'colaborador_cliente', 'equipo_core'].includes(pf.rol)) {
+        S.como = { ...pf, enCliente: !!(pa && pa.length) };
+        S.perm = Object.fromEntries((pp || []).map(x => [x.modulo, x]));
+        const b = (pa || [])[0]; S.empresas = b && b.empresas && b.empresas.length ? b.empresas : null;
+        S.vistaCliente = pf.rol !== 'equipo_core';
+      } else { try { localStorage.removeItem('core.como'); } catch (_) {} }
+    }
   }
+  const rolEf = () => (S.como ? S.como.rol : S.perfil.rol);   // rol con el que se arma el menú (el de la persona previsualizada, si hay)
   const esCliente = m => { const x = S.modulos.find(y => y.id === m); return !x || x.cliente; };
-  function vistaDeCliente() { return S.vistaCliente || ['gerente_cliente', 'colaborador_cliente'].includes(S.perfil.rol); }
+  function vistaDeCliente() { return S.vistaCliente || ['gerente_cliente', 'colaborador_cliente'].includes(rolEf()); }
   function puede(m, que) { // que: 'ver' | 'descargar' | 'editar'
-    const r = S.perfil.rol;
+    const r = rolEf();
+    if (S.como && !S.como.enCliente) return false;   // la persona no tiene acceso a este cliente
     if (vistaDeCliente() && !esCliente(m)) return false;
     // Módulos que el cliente no tiene contratados: nadie los ve, salvo el administrador en vista CORE.
     if (S.grupoMods && m !== 'inicio' && !S.grupoMods.includes(m) && (r !== 'admin_core' || S.vistaCliente)) return false;
@@ -339,7 +365,8 @@
   // y un botón "Contratar plan" que abre WhatsApp de CORE. A los demás roles simplemente no les aparecen.
   const WSP_PLANES = '51961783820';
   function bloqueado(m) {
-    const r = S.perfil.rol;
+    const r = rolEf();
+    if (S.como && !S.como.enCliente) return false;
     if (!(r === 'gerente_cliente' || (r === 'admin_core' && S.vistaCliente))) return false;
     return !!S.grupoMods && m !== 'inicio' && !S.grupoMods.includes(m) && esCliente(m);
   }
@@ -404,7 +431,7 @@
         const side = document.getElementById('side');
         if (side && !document.getElementById('sideFt')) {
           const ic = n => { try { return svg(n); } catch (_) { return ''; } }; // eslint-disable-line no-undef
-          if (S.perfil.rol === 'admin_core') {
+          if (S.perfil.rol === 'admin_core' && !S.como) {
             const g = document.createElement('div'); g.id = 'admG';
             g.innerHTML = `<div class="sgl">Administración CORE</div>
               <button class="nv" data-adm="usr">${ic('ppl')}<span>Usuarios y permisos</span></button>
@@ -509,7 +536,8 @@
       const marcados = cajas.filter(i => i.checked).map(i => i.dataset.mm);
       if (marcados.length <= 1) return err('Marca al menos un módulo además de Inicio.');
       b.disabled = true; err('Guardando…');
-      const { error } = await sb.from('grupos').update({ modulos: marcados.length === cajas.length ? null : marcados }).eq('id', g);
+      const { data: hecho, error } = await sb.from('grupos').update({ modulos: marcados.length === cajas.length ? null : marcados }).eq('id', g).select('id');
+      if (!error && !(hecho && hecho.length)) { b.disabled = false; return err('No se guardó: la base no permitió el cambio. Revisa que tu usuario sea Administrador CORE en Supabase.'); }
       if (error) { b.disabled = false; return err(/modulos/.test(error.message) ? 'Falta preparar la base: corre supabase/004_modulos_cliente.sql en Supabase → SQL Editor.' : 'No se pudo guardar: ' + error.message); }
       aviso('Módulos del cliente guardados.'); abrirAdmin('emp');
     });
@@ -641,6 +669,9 @@
               <div><label class="ua-l" for="ua_n">Nombre</label><input id="ua_n" type="text" value="${esc(p.nombre)}" placeholder="Nombre y apellido" autocomplete="off"></div></div>
             <label class="ua-chk"><input type="checkbox" id="ua_act"${p.activo ? ' checked' : ''}${yo ? ' disabled' : ''}> Usuario activo <span class="note">${yo ? '(no puedes desactivar tu propio usuario)' : '(si lo desmarcas, no podrá entrar)'}</span></label>
           </section>
+          ${ROLES_ASIG.includes(p.rol) && asigDe(p.id).length ? `<section class="ua-sec"><h3>Ver como esta persona</h3>
+            <p class="note" style="margin:0 0 8px">Abre la plataforma con el menú, los módulos y los permisos exactos de ${esc(p.nombre || p.email)}, sin necesitar su contraseña. Guarda antes los cambios que hayas hecho aquí.</p>
+            <button type="button" id="ua_como">Ver como ${esc(p.nombre || p.email)}</button></section>` : ''}
           <section class="ua-sec"><h3>Contraseña</h3>
             <p class="note" style="margin:0 0 8px">Si la persona olvidó su contraseña, escribe una nueva (o genera una), guárdala y entrégasela. La anterior deja de funcionar.</p>
             <div class="ua-pw"><input id="ua_rcl" type="text" placeholder="Nueva contraseña (mínimo 8 caracteres)" autocomplete="off" aria-label="Nueva contraseña"><button type="button" id="ua_rgen">Generar</button><button type="button" class="pri" id="ua_rok">Cambiar contraseña</button></div>
@@ -761,6 +792,10 @@ Contraseña: ${clave}`); e.target.textContent = 'Copiado ✓'; } catch (_) { e.t
         if (/correo no es válido/i.test(t)) t = 'la función "usuarios" en Supabase es la versión anterior: hay que volver a desplegarla con el código nuevo.';
         return { t, data };
       };
+      const como = q('#ua_como');
+      if (como) como.onclick = () => { const gs = asigDe(p.id).map(a => a.grupo_id), g = gs.includes(S.grupo) ? S.grupo : gs[0];
+        try { localStorage.setItem('core.como', p.id); localStorage.setItem('core.vista', 'cliente'); localStorage.setItem('core.grupo', g); } catch (_) {}
+        location.hash = ''; location.reload(); };
       const del = q('#ua_del');
       if (del) {
         del.onclick = () => { q('#ua_delc').hidden = false; del.hidden = true; };
