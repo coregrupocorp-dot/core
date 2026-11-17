@@ -15,7 +15,11 @@ Plataforma → menú **Administración CORE**:
   - Colaborador y Equipo CORE: solo lo marcado. Sin nada marcado no se puede guardar.
   - Gerente: aparece con todo marcado. Si se guarda con todo marcado no se escriben filas en `permisos` (acceso total, incluye módulos futuros); si se le quita algo, se guardan sus filas y queda limitado a ellas.
   - La lista de usuarios muestra el resumen: "Todos los módulos" o "12 de 22 módulos".
-- **Clientes y empresas:** crear grupos y empresas (RUC validado con dígito verificador).
+- **Clientes y empresas:** crear clientes y empresas (RUC validado con dígito verificador; el error dice qué falla). Por cada cliente:
+  - **Módulos del cliente:** los módulos que tiene contratados (`grupos.modulos`; vacío = todos). Ningún usuario del cliente ve ni usa lo que no esté aquí, aunque su permiso personal lo diga. Requiere `supabase/004_modulos_cliente.sql`.
+  - **Usuarios con acceso** a cada empresa y botón **+ Usuario** (abre "Nuevo usuario" con ese cliente y esa empresa ya marcados).
+- **Nuevo usuario** permite crear varias personas a la vez (por ejemplo 3 para la misma empresa) con el mismo rol, empresas y módulos. Con "Contraseña temporal" se genera una distinta por persona; para varias personas conviene ese modo porque el plan gratuito de Supabase envía pocos correos por hora.
+- **Cambiar contraseña** (en la ficha de cualquier usuario existente): el administrador escribe o genera la nueva contraseña, la guarda y se la entrega a la persona. La anterior deja de funcionar. Usa la función `usuarios` con `accion: "clave"`.
 - **Importar datos** y **Conexión SUNAT** (ver 05 y 06).
 
 Crear usuarios usa la Edge Function `usuarios` (no permite crear `admin_core`; esos solo desde SQL).
@@ -33,7 +37,8 @@ Crear usuarios usa la Edge Function `usuarios` (no permite crear `admin_core`; e
 | Descargar | Interfaz (quien puede ver podría copiar el dato) |
 | Archivos adjuntos | Servidor, por grupo; **no** por empresa (pendiente) |
 
-El límite de módulos del Gerente se aplica en el servidor solo después de correr `supabase/003_modulos_gerente.sql`; antes de eso solo se le oculta el menú.
+El límite de módulos del Gerente se aplica en el servidor solo después de correr `supabase/003_modulos_gerente.sql`, y el de módulos del cliente después de `supabase/004_modulos_cliente.sql`; antes de eso solo se oculta el menú. Orden si se reinstala: 001 → 002 → 003 → 004.
+El administrador en vista CORE ve todos los módulos; con "Ver como cliente" ve solo los contratados.
 El servidor filtra por colección de datos, no por pantalla: quien tiene Tributos o Contabilidad puede leer los comprobantes (`comp`) aunque no tenga Ventas ni Compras en el menú (ver `modulo_coleccion`).
 
 ## Estado de usuarios (13/11/2026)

@@ -6,6 +6,7 @@
 --  - Reglas rápidas: el perfil de acceso se calcula una sola vez por consulta
 -- Pegar completo en Supabase → SQL Editor → Run. Se puede volver a correr.
 -- Requiere haber corrido antes 001_base.sql.
+-- Después de este archivo hay que correr 003_modulos_gerente.sql y 004_modulos_cliente.sql (redefinen mi_acceso y acceso_ok).
 -- =====================================================================
 
 -- ---------- Empresas por usuario ----------

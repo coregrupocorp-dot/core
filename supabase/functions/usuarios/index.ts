@@ -1,4 +1,4 @@
-// CORE · Función "usuarios": crea o invita usuarios desde la plataforma.
+// CORE · Función "usuarios": crea o invita usuarios desde la plataforma y cambia la contraseña de un usuario (accion "clave").
 // Corre en el servidor de Supabase: la llave secreta nunca llega al navegador.
 // Solo responde si quien la llama es Administrador CORE.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -28,6 +28,20 @@ Deno.serve(async (req) => {
     if (esAdmin !== true) return json({ error: 'Solo el Administrador CORE puede crear usuarios.' }, 403);
 
     const b = await req.json();
+    const adm = createClient(url, llave('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+
+    // Cambiar la contraseña de un usuario que la olvidó: el administrador define la nueva y se la entrega.
+    if (b.accion === 'clave') {
+      const uid = String(b.usuario_id || ''), clave = String(b.clave || '');
+      if (!/^[0-9a-f-]{36}$/i.test(uid)) return json({ error: 'Usuario no válido.' }, 400);
+      if (clave.length < 8) return json({ error: 'La contraseña debe tener al menos 8 caracteres.' }, 400);
+      const { data: actual, error: eU } = await adm.auth.admin.getUserById(uid);
+      if (eU || !actual?.user) return json({ error: 'No se encontró ese usuario.' }, 404);
+      const { error } = await adm.auth.admin.updateUserById(uid, { password: clave, email_confirm: true });
+      if (error) return json({ error: /weak|short|password/i.test(error.message) ? 'Supabase rechazó la contraseña por débil: usa una más larga o genera otra.' : error.message }, 400);
+      return json({ ok: true, email: actual.user.email });
+    }
+
     const email = String(b.email || '').trim().toLowerCase();
     const nombre = String(b.nombre || '').trim().slice(0, 120);
     const rol = String(b.rol || '');
@@ -36,7 +50,6 @@ Deno.serve(async (req) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ error: 'El correo no es válido.' }, 400);
     if (!ROLES.includes(rol)) return json({ error: 'Rol no permitido. (Los administradores CORE se crean solo desde Supabase.)' }, 400);
 
-    const adm = createClient(url, llave('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
     let id = '';
     if (b.modo === 'clave') {
       const clave = String(b.clave || '');

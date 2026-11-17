@@ -11,7 +11,7 @@
   window.CORE_SB = sb;
 
   const ROLES = { admin_core: 'Administrador CORE', equipo_core: 'Equipo CORE', gerente_cliente: 'Gerente', colaborador_cliente: 'Colaborador', pendiente: 'Sin acceso' };
-  const S = { user: null, perfil: null, grupo: null, grupos: [], modulos: [], perm: {}, empresas: null, vistaCliente: false };
+  const S = { user: null, perfil: null, grupo: null, grupos: [], modulos: [], perm: {}, empresas: null, vistaCliente: false, grupoMods: null };
   window.CORE_SESION = S;
   let listo; const LISTO = new Promise(r => (listo = r));
 
@@ -129,7 +129,35 @@
   #usr .ua-tick{width:52px;height:52px;border-radius:50%;background:var(--ok-soft,#e2f4ec);color:var(--ok,#0f7a55);display:flex;align-items:center;justify-content:center;font-size:26px}
   #usr .ua-cred{width:100%;border:1px solid var(--line,#dfe4ef);border-radius:10px;text-align:left}
   #usr .ua-cred div{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-bottom:1px solid var(--line,#dfe4ef);font-size:13.5px}
-  #usr .ua-cred div:last-child{border-bottom:0}#usr .ua-cred span{color:var(--mut,#59617f)}#usr .ua-cred b{font-family:var(--f-num,monospace);font-weight:500;word-break:break-all;text-align:right}`;
+  #usr .ua-cred div:last-child{border-bottom:0}#usr .ua-cred span{color:var(--mut,#59617f)}#usr .ua-cred b{font-family:var(--f-num,monospace);font-weight:500;word-break:break-all;text-align:right}
+  #usr .ua-p{display:grid;grid-template-columns:1.2fr 1fr 32px;gap:8px;align-items:center}#usr .ua-p+.ua-p{margin-top:8px}
+  #usr .ua-p [data-pe=clave]{display:none;font-family:var(--f-num,monospace)}
+  #usr #ua_ps.con-clave .ua-p{grid-template-columns:1.2fr 1fr .9fr 32px}#usr #ua_ps.con-clave .ua-p [data-pe=clave]{display:block}
+  #usr .ua-p input{width:100%;box-sizing:border-box;padding:9px 11px;font-size:14px}
+  #usr .ua-prm{padding:4px 0;font-size:18px;line-height:1;color:var(--mut,#59617f)}#usr #ua_ps.una .ua-prm{visibility:hidden}
+  @media (max-width:560px){#usr .ua-p,#usr #ua_ps.con-clave .ua-p{grid-template-columns:1fr 32px}#usr .ua-p input{grid-column:1}}
+  #usr .ua-mt tr.nc{display:none}
+  /* ----- Clientes y empresas ----- */
+  #usr .ce{border:1px solid var(--line,#dfe4ef);border-radius:12px;padding:14px 16px;margin-top:14px}
+  #usr .ce h3{font-size:16px;margin:0 0 3px}
+  #usr .ce-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  #usr .ce-b,#usr .ce-acc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  #usr .ce-lim{color:var(--warn,#9a5b00)}
+  #usr .ce-mods{border-radius:10px;background:var(--hover,#f5f7fc);padding:12px;margin-bottom:12px}
+  #usr .ce-mods[hidden]{display:none}
+  #usr .ce-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px 16px;margin-bottom:12px}
+  #usr .ce-grid>div{display:flex;flex-direction:column;gap:4px}
+  #usr .ce-sec{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut,#59617f)}
+  #usr .ce-t{margin-bottom:10px}
+  #usr .ce-us{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+  #usr .ce-u{border-radius:999px;padding:1px 9px;font-size:12px;background:var(--acc-soft,#e9eeff);color:var(--acc,#1b4cf0);white-space:nowrap}
+  #usr .ce-u.off{opacity:.55;text-decoration:line-through}
+  #usr .ce-add{padding:4px 10px;font-size:12.5px;white-space:nowrap}
+  #usr .ce-new{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  #usr .ce-new input,#usr .ce-new select{padding:7px 9px;font-size:13.5px}
+  #usr .ce-new input[data-f=ruc]{width:140px}#usr .ce-new input[data-f=razon],#usr #ng_n{width:230px}#usr .ce-new input[data-f=corto],#usr #ng_i{width:170px}
+  #usr .ce-err{color:var(--bad,#b42318);font-size:13px;flex:1 0 100%}#usr .ce-err:empty{display:none}
+  @media (max-width:900px){#usr .ce-t{display:block;overflow-x:auto}}`;
   document.head.appendChild(css);
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -214,19 +242,26 @@
     S.grupo = g; await cargarAcceso(); cerrarPantalla(); barra(); permisosUI(); listo();
   }
 
+  // Siempre hay una salida: "Volver" al cliente con el que se estaba trabajando (si se llegó desde "Cambiar cliente") o "Salir".
   function elegirGrupo() {
+    let previo = null; try { previo = S.grupos.find(x => x.id === sessionStorage.getItem('core.grupoPrevio')) || null; } catch (_) {}
     const el = pantalla(`<h1>CORE</h1><p>¿Con qué cliente vas a trabajar?</p>
       <label for="a_g">Cliente</label><select id="a_g">${S.grupos.map(g => `<option value="${esc(g.id)}">${esc(g.nombre)}</option>`).join('')}</select>
-      <button id="a_ok">Entrar</button>${S.perfil.rol === 'admin_core' ? '<button class="sec" id="a_new">+ Nuevo cliente</button>' : ''}`);
-    el.querySelector('#a_ok').onclick = () => { try { localStorage.setItem('core.grupo', el.querySelector('#a_g').value); } catch (_) {} location.reload(); };
+      <button id="a_ok">Entrar</button>${S.perfil.rol === 'admin_core' ? '<button class="sec" id="a_new">+ Nuevo cliente</button>' : ''}
+      ${previo ? `<button class="sec" id="a_back">← Volver a ${esc(previo.nombre)}</button>` : '<button class="sec" id="a_out">Salir</button>'}`);
+    el.querySelector('#a_ok').onclick = () => { try { localStorage.setItem('core.grupo', el.querySelector('#a_g').value); sessionStorage.removeItem('core.grupoPrevio'); } catch (_) {} location.reload(); };
     const n = el.querySelector('#a_new'); if (n) n.onclick = crearGrupo;
+    const b = el.querySelector('#a_back'); if (b) b.onclick = () => { try { localStorage.setItem('core.grupo', previo.id); sessionStorage.removeItem('core.grupoPrevio'); } catch (_) {} location.reload(); };
+    const o = el.querySelector('#a_out'); if (o) o.onclick = salir;
   }
 
   function crearGrupo() {
     const el = pantalla(`<h1>CORE</h1><p>Crea un cliente (un grupo puede tener varias empresas o RUC).</p>
       <label for="a_n">Nombre del cliente</label><input id="a_n" placeholder="Ej. Grupo Andino">
       <label for="a_i">Código corto (sin espacios)</label><input id="a_i" placeholder="ej. graos">
-      <button id="a_ok">Crear</button><div class="err" id="a_err"></div>`);
+      <button id="a_ok">Crear</button>${S.grupos.length ? '<button class="sec" id="a_back">← Volver</button>' : '<button class="sec" id="a_out">Salir</button>'}<div class="err" id="a_err"></div>`);
+    const b = el.querySelector('#a_back'); if (b) b.onclick = elegirGrupo;
+    const o = el.querySelector('#a_out'); if (o) o.onclick = salir;
     el.querySelector('#a_ok').onclick = async () => {
       const nombre = el.querySelector('#a_n').value.trim(), id = el.querySelector('#a_i').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
       if (!nombre || !id) return (el.querySelector('#a_err').textContent = 'Completa los dos campos.');
@@ -257,7 +292,7 @@
     document.addEventListener('click', e => { if (!w.contains(e.target)) m.hidden = true; });
     m.querySelectorAll('[data-um]').forEach(b => b.onclick = () => {
       const k = b.dataset.um;
-      if (k === 'cliente') { try { localStorage.removeItem('core.grupo'); } catch (_) {} location.reload(); }
+      if (k === 'cliente') { try { sessionStorage.setItem('core.grupoPrevio', S.grupo); localStorage.removeItem('core.grupo'); } catch (_) {} location.reload(); }
       if (k === 'vista') { try { localStorage.setItem('core.vista', S.vistaCliente ? 'core' : 'cliente'); } catch (_) {} location.reload(); }
       if (k === 'salir') salir();
     });
@@ -282,12 +317,15 @@
     S.perm = Object.fromEntries((perms || []).map(p => [p.modulo, p]));
     const a = (asg || [])[0]; S.empresas = a && a.empresas && a.empresas.length ? a.empresas : null;
     try { S.vistaCliente = S.perfil.rol === 'admin_core' && localStorage.getItem('core.vista') === 'cliente'; } catch (_) { S.vistaCliente = false; }
+    const gm = (S.grupos.find(x => x.id === S.grupo) || {}).modulos; S.grupoMods = Array.isArray(gm) ? gm : null;   // módulos contratados por el cliente (null = todos)
   }
   const esCliente = m => { const x = S.modulos.find(y => y.id === m); return !x || x.cliente; };
   function vistaDeCliente() { return S.vistaCliente || ['gerente_cliente', 'colaborador_cliente'].includes(S.perfil.rol); }
   function puede(m, que) { // que: 'ver' | 'descargar' | 'editar'
     const r = S.perfil.rol;
     if (vistaDeCliente() && !esCliente(m)) return false;
+    // Módulos que el cliente no tiene contratados: nadie los ve, salvo el administrador en vista CORE.
+    if (S.grupoMods && m !== 'inicio' && !S.grupoMods.includes(m) && (r !== 'admin_core' || S.vistaCliente)) return false;
     if (r === 'admin_core') return true;
     if (r === 'gerente_cliente' && !Object.keys(S.perm).length) return true;   // gerente sin módulos limitados: todo
     if (m === 'inicio' && que === 'ver') return true;
@@ -358,36 +396,91 @@
     const nomEmp = e => (e.data && (e.data.corto || e.data.razon)) || e.id;
     let el = document.getElementById('usr'); if (!el || !el.classList.contains('pagina')) { el = document.createElement('div'); el.id = 'usr'; el.className = 'pagina'; document.body.appendChild(el); }
     if (pest !== 'emp') return pintarUsuarios(el, { perfiles: perfiles || [], asig: asig || [], grupos: grupos || [], mods: mods || [], perms: perms || [], EMP, nomEmp });
-    const cab = `<div class="hd"><div><div class="note" style="text-transform:uppercase;letter-spacing:.08em">Administración CORE</div><h2>Clientes y empresas</h2></div><div><button id="u_x">← Volver</button></div></div>`;
-    if (pest === 'emp') {
-      el.innerHTML = `<div class="bx">${cab}
-        <p class="note">Un <b>cliente</b> agrupa una o varias empresas (RUC). Los usuarios se vinculan al cliente y, si quieres, solo a algunas de sus empresas.</p>
-        ${(grupos || []).map(g => `<h3 style="margin:16px 0 6px">${esc(g.nombre)} <span class="note">(${esc(g.id)})</span></h3>
-          <table><thead><tr><th>Código</th><th>RUC</th><th>Razón social</th><th>Nombre corto</th><th>Régimen</th></tr></thead><tbody>
-          ${(EMP[g.id] || []).map(e => `<tr><td>${esc(e.id)}</td><td>${esc(e.data.ruc || '')}</td><td>${esc(e.data.razon || '')}</td><td>${esc(e.data.corto || '')}</td><td>${esc(e.data.regT || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="note">Sin empresas todavía.</td></tr>'}
-          </tbody></table>
-          <div class="fila" style="margin-top:8px;align-items:center"><input data-ne="${esc(g.id)}" data-f="ruc" placeholder="RUC (11 dígitos)" maxlength="11" style="padding:6px;width:130px">
-          <input data-ne="${esc(g.id)}" data-f="razon" placeholder="Razón social" style="padding:6px;width:240px"><input data-ne="${esc(g.id)}" data-f="corto" placeholder="Nombre corto" style="padding:6px;width:140px">
-          <select data-ne="${esc(g.id)}" data-f="regT" style="padding:6px"><option>RMT</option><option>RG</option><option>RER</option><option>NRUS</option></select>
-          <button class="pri" data-addemp="${esc(g.id)}">+ Agregar empresa</button></div>`).join('')}
-        <h3 style="margin:22px 0 6px">Nuevo cliente</h3>
-        <div class="fila" style="align-items:center"><input id="ng_n" placeholder="Nombre (ej. Grupo Andino)" style="padding:6px;width:220px"><input id="ng_i" placeholder="código (ej. graos)" style="padding:6px;width:140px"><button class="pri" id="ng_ok">+ Crear cliente</button></div></div>`;
-      el.querySelectorAll('[data-addemp]').forEach(b => b.onclick = async () => {
-        const g = b.dataset.addemp, v = f => (el.querySelector(`[data-ne="${g}"][data-f="${f}"]`).value || '').trim();
-        const ruc = v('ruc'), razon = v('razon'); if (!RUC_OK(ruc)) return alert('El RUC no es válido (revisa los 11 dígitos).'); if (!razon) return alert('Escribe la razón social.');
-        const usados = (EMP[g] || []).map(e => e.id); if ((emps || []).some(e => e.data && e.data.ruc === ruc)) return alert('Ese RUC ya está registrado.');
-        let cod = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find(c => !usados.includes(c)) || ('E' + Date.now().toString(36));
-        const data = { id: cod, ruc, razon, corto: v('corto') || razon, regT: v('regT') || 'RMT', regL: 'GEN', giro: '', destino: true };
-        const { error } = await sb.from('registros').insert({ grupo_id: g, coleccion: 'cfg', id: cod, data });
-        if (error) return alert('No se pudo crear: ' + error.message); abrirAdmin('emp');
-      });
-      el.querySelector('#ng_ok').onclick = async () => {
-        const nombre = el.querySelector('#ng_n').value.trim(), id = el.querySelector('#ng_i').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '');
-        if (!nombre || !id) return alert('Completa nombre y código.');
-        const { error } = await sb.from('grupos').insert({ id, nombre }); if (error) return alert('No se pudo crear: ' + error.message); abrirAdmin('emp');
-      };
-    }
+    pintarEmpresas(el, { perfiles: perfiles || [], asig: asig || [], grupos: grupos || [], mods: mods || [], emps: emps || [], EMP, nomEmp });
+  }
+
+  /* ---------- Clientes y empresas: módulos del cliente, empresas y quién entra a cada una ---------- */
+  let PRESET = null;   // al pulsar "+ Usuario" en una empresa: abre "Nuevo usuario" con ese cliente y esa empresa ya marcados
+  const nuevoUsuarioPara = (grupo, empresa) => { PRESET = { grupo, empresa }; abrirAdmin('usr'); };
+  const limpiaRuc = s => String(s || '').replace(/[\s.\-]/g, '');
+  const rucMsg = r => !r ? 'Escribe el RUC.' : /\D/.test(r) ? 'El RUC solo lleva números.' : r.length !== 11 ? `El RUC tiene ${r.length} dígitos; debe tener 11.`
+    : !/^(10|15|17|20)/.test(r) ? 'El RUC debe empezar con 10, 15, 17 o 20.' : !RUC_OK(r) ? 'El último dígito del RUC (verificador) no coincide: revisa que esté bien copiado.' : '';
+
+  function pintarEmpresas(el, X) {
+    const { perfiles, asig, grupos, mods, emps, EMP } = X;
+    const perfil = id => perfiles.find(p => p.id === id);
+    const usuariosDe = (g, e) => asig.filter(a => a.grupo_id === g && (!e || !a.empresas || !a.empresas.length || a.empresas.includes(e)))
+      .map(a => perfil(a.usuario_id)).filter(p => p && p.rol !== 'admin_core');
+    const chips = l => l.length ? l.slice(0, 3).map(p => `<span class="ce-u${p.activo ? '' : ' off'}" title="${esc(p.email)} · ${esc((ROL_INFO[p.rol] || ROL_INFO.pendiente).t)}">${esc(p.nombre || p.email.replace(/@.*/, ''))}</span>`).join('') + (l.length > 3 ? `<span class="note">y ${l.length - 3} más</span>` : '') : '<span class="note">Nadie todavía</span>';
+    const secciones = [...new Set(mods.map(m => m.seccion))];
+    const resumen = g => Array.isArray(g.modulos) ? `${g.modulos.length} de ${mods.length} módulos` : 'Todos los módulos';
+    const tarjeta = g => {
+      const es = EMP[g.id] || [], us = usuariosDe(g.id), lim = Array.isArray(g.modulos);
+      return `<section class="ce" data-ce="${esc(g.id)}">
+        <div class="ce-hd"><div><h3>${esc(g.nombre)} <span class="note">(${esc(g.id)})</span></h3>
+          <div class="note">${es.length} empresa${es.length === 1 ? '' : 's'} · ${us.length} usuario${us.length === 1 ? '' : 's'} · <b class="${lim ? 'ce-lim' : ''}">${resumen(g)}</b></div></div>
+          <div class="ce-b"><button data-mods="${esc(g.id)}">Módulos del cliente</button><button class="pri" data-nu="${esc(g.id)}">+ Usuario del cliente</button></div></div>
+        <div class="ce-mods" data-mp="${esc(g.id)}" hidden>
+          <p class="note" style="margin:0 0 8px">Marca los módulos que este cliente tiene contratados. Sus usuarios solo podrán ver y usar estos módulos, aunque su permiso personal diga otra cosa. Con todo marcado, también recibe los módulos que se agreguen después.</p>
+          <div class="ua-quick"><button type="button" data-mq="todo">Marcar todo</button><button type="button" data-mq="nada">Quitar todo</button></div>
+          <div class="ce-grid">${secciones.map(s => `<div><b class="ce-sec">${esc(s || 'Otros')}</b>${mods.filter(m => m.seccion === s).map(m => `<label class="ua-chk"><input type="checkbox" data-mm="${esc(m.id)}"${m.id === 'inicio' ? ' checked disabled' : !lim || g.modulos.includes(m.id) ? ' checked' : ''}> ${esc(m.nombre)}${m.cliente ? '' : ' <span class="note">solo CORE</span>'}</label>`).join('')}</div>`).join('')}</div>
+          <div class="ce-acc"><button class="pri" data-msave="${esc(g.id)}">Guardar módulos</button><button data-mcancel="${esc(g.id)}">Cancelar</button><span class="ce-err" data-merr="${esc(g.id)}"></span></div>
+        </div>
+        <table class="ce-t"><thead><tr><th>Código</th><th>RUC</th><th>Razón social</th><th>Nombre corto</th><th>Régimen</th><th>Usuarios con acceso</th><th></th></tr></thead><tbody>
+          ${es.map(e => `<tr><td>${esc(e.id)}</td><td>${esc(e.data.ruc || '')}</td><td>${esc(e.data.razon || '')}</td><td>${esc(e.data.corto || '')}</td><td>${esc(e.data.regT || '')}</td>
+            <td><div class="ce-us">${chips(usuariosDe(g.id, e.id))}</div></td><td><button class="ce-add" data-nue="${esc(g.id)}" data-e="${esc(e.id)}">+ Usuario</button></td></tr>`).join('') || '<tr><td colspan="7" class="note">Sin empresas todavía. Agrégala abajo.</td></tr>'}
+        </tbody></table>
+        <div class="ce-new"><span class="note">Agregar empresa a <b>${esc(g.nombre)}</b>:</span>
+          <input data-ne="${esc(g.id)}" data-f="ruc" placeholder="RUC (11 dígitos)" inputmode="numeric" aria-label="RUC de la nueva empresa de ${esc(g.nombre)}">
+          <input data-ne="${esc(g.id)}" data-f="razon" placeholder="Razón social" aria-label="Razón social">
+          <input data-ne="${esc(g.id)}" data-f="corto" placeholder="Nombre corto (opcional)" aria-label="Nombre corto">
+          <select data-ne="${esc(g.id)}" data-f="regT" aria-label="Régimen"><option>RMT</option><option>RG</option><option>RER</option><option>NRUS</option></select>
+          <button class="pri" data-addemp="${esc(g.id)}">+ Agregar empresa</button><span class="ce-err" data-err="${esc(g.id)}"></span></div>
+      </section>`;
+    };
+    el.innerHTML = `<div class="bx">
+      <div class="ua-top"><div><div class="note ua-kick">Administración CORE</div><h2>Clientes y empresas</h2><p class="note">Un <b>cliente</b> agrupa una o varias empresas (RUC). Aquí eliges qué módulos tiene cada cliente y quién entra a cada empresa.</p></div>
+        <div class="ua-topb"><button id="u_x">← Volver</button></div></div>
+      ${grupos.map(tarjeta).join('') || '<div class="ua-empty">Todavía no hay clientes. Crea el primero abajo.</div>'}
+      <section class="ce"><h3>Nuevo cliente</h3>
+        <div class="ce-new"><input id="ng_n" placeholder="Nombre (ej. Grupo Andino)" aria-label="Nombre del cliente"><input id="ng_i" placeholder="Código corto (ej. graos)" aria-label="Código corto"><button class="pri" id="ng_ok">+ Crear cliente</button><span class="ce-err" id="ng_err"></span></div></section></div>`;
     el.querySelector('#u_x').onclick = cerrarAdmin;
+    el.querySelectorAll('[data-nu]').forEach(b => b.onclick = () => nuevoUsuarioPara(b.dataset.nu, null));
+    el.querySelectorAll('[data-nue]').forEach(b => b.onclick = () => nuevoUsuarioPara(b.dataset.nue, b.dataset.e));
+    const panel = g => el.querySelector(`[data-mp="${g}"]`);
+    el.querySelectorAll('[data-mods]').forEach(b => b.onclick = () => { const p = panel(b.dataset.mods); p.hidden = !p.hidden; });
+    el.querySelectorAll('[data-mcancel]').forEach(b => b.onclick = () => abrirAdmin('emp'));
+    el.querySelectorAll('[data-mq]').forEach(b => b.onclick = () => b.closest('.ce-mods').querySelectorAll('[data-mm]:not([disabled])').forEach(i => (i.checked = b.dataset.mq === 'todo')));
+    el.querySelectorAll('[data-msave]').forEach(b => b.onclick = async () => {
+      const g = b.dataset.msave, cajas = [...panel(g).querySelectorAll('[data-mm]')], err = t => (el.querySelector(`[data-merr="${g}"]`).textContent = t);
+      const marcados = cajas.filter(i => i.checked).map(i => i.dataset.mm);
+      if (marcados.length <= 1) return err('Marca al menos un módulo además de Inicio.');
+      b.disabled = true; err('Guardando…');
+      const { error } = await sb.from('grupos').update({ modulos: marcados.length === cajas.length ? null : marcados }).eq('id', g);
+      if (error) { b.disabled = false; return err(/modulos/.test(error.message) ? 'Falta preparar la base: corre supabase/004_modulos_cliente.sql en Supabase → SQL Editor.' : 'No se pudo guardar: ' + error.message); }
+      aviso('Módulos del cliente guardados.'); abrirAdmin('emp');
+    });
+    el.querySelectorAll('[data-addemp]').forEach(b => b.onclick = async () => {
+      const g = b.dataset.addemp, v = f => (el.querySelector(`[data-ne="${g}"][data-f="${f}"]`).value || '').trim(), err = t => (el.querySelector(`[data-err="${g}"]`).textContent = t);
+      const ruc = limpiaRuc(v('ruc')), razon = v('razon'), m = rucMsg(ruc);
+      if (m) return err(m); if (!razon) return err('Escribe la razón social.');
+      const otro = emps.find(e => e.data && e.data.ruc === ruc);
+      if (otro) return err(`Ese RUC ya está registrado en ${(grupos.find(x => x.id === otro.grupo_id) || {}).nombre || otro.grupo_id}.`);
+      const usados = (EMP[g] || []).map(e => e.id);
+      const cod = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').find(c => !usados.includes(c)) || ('E' + Date.now().toString(36));
+      const data = { id: cod, ruc, razon, corto: v('corto') || razon, regT: v('regT') || 'RMT', regL: 'GEN', giro: '', destino: true };
+      b.disabled = true; err('');
+      const { error } = await sb.from('registros').insert({ grupo_id: g, coleccion: 'cfg', id: cod, data });
+      if (error) { b.disabled = false; return err('No se pudo crear: ' + error.message); }
+      aviso('Empresa agregada.'); abrirAdmin('emp');
+    });
+    el.querySelector('#ng_ok').onclick = async () => {
+      const nombre = el.querySelector('#ng_n').value.trim(), id = el.querySelector('#ng_i').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, ''), err = t => (el.querySelector('#ng_err').textContent = t);
+      if (!nombre || !id) return err('Completa el nombre y el código.');
+      if (grupos.some(x => x.id === id)) return err('Ya existe un cliente con ese código.');
+      const { error } = await sb.from('grupos').insert({ id, nombre }); if (error) return err('No se pudo crear: ' + error.message);
+      aviso('Cliente creado.'); abrirAdmin('emp');
+    };
   }
 
   /* ---------- Usuarios y permisos: lista con buscador y ficha lateral para crear o editar ---------- */
@@ -452,11 +545,14 @@
     el.querySelector('#ua_q').oninput = e => { FILTRO.q = e.target.value; pintarLista(); };
     el.querySelector('#u_x').onclick = cerrarAdmin;
     el.querySelector('#ua_new').onclick = () => ficha(null);
+    if (PRESET) { const pr = PRESET; PRESET = null; ficha(null, pr); }
 
-    /* Ficha lateral: p = usuario a editar, o null para crear uno nuevo. Guarda solo a ese usuario. */
-    function ficha(p) {
+    /* Ficha lateral: p = usuario a editar, o null para crear uno o varios nuevos (preset = {grupo, empresa} ya marcados). */
+    function ficha(p, preset) {
       const nuevo = !p, yo = !nuevo && p.id === S.user.id, esAdm = !nuevo && p.rol === 'admin_core';
-      const mis = nuevo ? [] : asigDe(p.id), miPerm = nuevo ? {} : Object.fromEntries(permDe(p.id).map(x => [x.modulo, x]));
+      const mis = !nuevo ? asigDe(p.id) : preset && grupos.some(g => g.id === preset.grupo)
+        ? [{ grupo_id: preset.grupo, empresas: preset.empresa && (EMP[preset.grupo] || []).length > 1 ? [preset.empresa] : null }] : [];
+      const miPerm = nuevo ? {} : Object.fromEntries(permDe(p.id).map(x => [x.modulo, x]));
       const ACC = ['ver', 'descargar', 'editar'];
       const rolIni = !nuevo && ROLES_ASIG.includes(p.rol) ? p.rol : '';
       const tarjeta = (name, val, on, t, d) => `<label class="ua-role${on ? ' sel' : ''}"><input type="radio" name="${name}" value="${val}"${on ? ' checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`;
@@ -474,15 +570,28 @@
       const modulo = m => `<tr data-m="${esc(m.id)}" data-sec="${esc(m.seccion)}" data-cliente="${m.cliente ? 1 : 0}"><td>${esc(m.nombre)}${m.cliente ? '' : ' <span class="note">solo CORE</span>'}</td>${ACC.map(k => `<td><input type="checkbox" data-k="${k}" aria-label="${k} ${esc(m.nombre)}"></td>`).join('')}</tr>`;
       const checklist = [...new Set(mods.map(m => m.seccion))].map(s => `<tr class="ua-sh" data-sec-h="${esc(s)}"><th scope="row">${esc(s || 'Otros')}</th>${ACC.map(k => `<th><input type="checkbox" data-sk="${k}" aria-label="${k} toda la sección ${esc(s)}"></th>`).join('')}</tr>${mods.filter(m => m.seccion === s).map(modulo).join('')}`).join('');
 
+      const genClave = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'; return [...crypto.getRandomValues(new Uint32Array(12))].map(x => A[x % A.length]).join(''); };
+      const persona = () => `<div class="ua-p"><input data-pe="email" type="email" placeholder="persona@empresa.com" autocomplete="off" aria-label="Correo">
+        <input data-pe="nombre" type="text" placeholder="Nombre y apellido" autocomplete="off" aria-label="Nombre">
+        <input data-pe="clave" type="text" value="${genClave()}" autocomplete="off" aria-label="Contraseña temporal" title="Contraseña temporal (mínimo 8 caracteres)">
+        <button type="button" class="ua-prm" aria-label="Quitar esta persona" title="Quitar">×</button></div>`;
       const w = document.createElement('div'); w.id = 'ua_f';
       w.innerHTML = `<div class="ua-scrim"></div><aside class="ua-dw" role="dialog" aria-modal="true" aria-labelledby="ua_t">
-        <header><div><h2 id="ua_t">${nuevo ? 'Nuevo usuario' : 'Editar usuario'}</h2><div class="note" id="ua_sub">${nuevo ? 'Completa los datos, elige el rol y a qué clientes tendrá acceso.' : esc(p.email)}</div></div><button class="ua-x" id="ua_x" aria-label="Cerrar">×</button></header>
+        <header><div><h2 id="ua_t">${nuevo ? 'Nuevo usuario' : 'Editar usuario'}</h2><div class="note" id="ua_sub">${nuevo ? 'Completa los datos, elige el rol, a qué empresas entrará y qué módulos verá.' : esc(p.email)}</div></div><button class="ua-x" id="ua_x" aria-label="Cerrar">×</button></header>
         <div class="ua-body">
-          <section class="ua-sec"><h3>Datos de la persona</h3>
-            <div class="ua-grid">${nuevo ? '<div><label class="ua-l" for="ua_e">Correo</label><input id="ua_e" type="email" placeholder="persona@empresa.com" autocomplete="off"></div>' : ''}
-              <div><label class="ua-l" for="ua_n">Nombre</label><input id="ua_n" type="text" value="${esc(nuevo ? '' : p.nombre)}" placeholder="Nombre y apellido" autocomplete="off"></div></div>
-            ${nuevo ? '' : `<label class="ua-chk"><input type="checkbox" id="ua_act"${p.activo ? ' checked' : ''}${yo ? ' disabled' : ''}> Usuario activo <span class="note">${yo ? '(no puedes desactivar tu propio usuario)' : '(si lo desmarcas, no podrá entrar)'}</span></label>`}
+          ${nuevo ? `<section class="ua-sec"><h3>Personas <span class="note" id="ua_pc"></span></h3>
+            <p class="note" style="margin:0 0 8px">Puedes crear varias a la vez, por ejemplo 3 usuarios para la misma empresa. Todas tendrán el rol, las empresas y los módulos que elijas abajo.</p>
+            <div id="ua_ps">${persona()}</div>
+            <button type="button" id="ua_padd" style="margin-top:8px">+ Agregar otra persona</button>
+          </section>` : `<section class="ua-sec"><h3>Datos de la persona</h3>
+            <div class="ua-grid"><div><label class="ua-l" for="ua_n">Nombre</label><input id="ua_n" type="text" value="${esc(p.nombre)}" placeholder="Nombre y apellido" autocomplete="off"></div></div>
+            <label class="ua-chk"><input type="checkbox" id="ua_act"${p.activo ? ' checked' : ''}${yo ? ' disabled' : ''}> Usuario activo <span class="note">${yo ? '(no puedes desactivar tu propio usuario)' : '(si lo desmarcas, no podrá entrar)'}</span></label>
           </section>
+          <section class="ua-sec"><h3>Contraseña</h3>
+            <p class="note" style="margin:0 0 8px">Si la persona olvidó su contraseña, escribe una nueva (o genera una), guárdala y entrégasela. La anterior deja de funcionar.</p>
+            <div class="ua-pw"><input id="ua_rcl" type="text" placeholder="Nueva contraseña (mínimo 8 caracteres)" autocomplete="off" aria-label="Nueva contraseña"><button type="button" id="ua_rgen">Generar</button><button type="button" class="pri" id="ua_rok">Cambiar contraseña</button></div>
+            <div id="ua_rmsg" role="status"></div>
+          </section>`}
           ${esAdm ? '<section class="ua-sec"><div class="ua-info">Administrador CORE: tiene acceso total a todos los clientes. Este rol se asigna y se retira solo desde Supabase.</div></section>' : `
           <section class="ua-sec"><h3>Rol</h3>
             ${!nuevo && p.rol === 'pendiente' ? '<div class="ua-info warn">Este usuario todavía no tiene rol; por eso no puede entrar. Elige uno.</div>' : ''}
@@ -498,8 +607,7 @@
             <table class="ua-mt"><thead><tr><th>Módulo</th><th>Ver</th><th>Descargar</th><th>Editar</th></tr></thead><tbody>${checklist}</tbody></table>
           </section>
           ${nuevo ? `<section class="ua-sec"><h3>Cómo entrará</h3>
-            <div class="ua-roles">${tarjeta('ua_modo', 'invitar', true, 'Invitación por correo', 'Le llega un enlace y crea su propia contraseña. El plan gratuito envía pocos correos por hora.')}${tarjeta('ua_modo', 'clave', false, 'Contraseña temporal', 'Tú defines la contraseña y se la entregas por un canal seguro.')}</div>
-            <div class="ua-pw" id="ua_pw" hidden><input id="ua_cl" type="text" placeholder="Mínimo 8 caracteres" autocomplete="off" aria-label="Contraseña temporal"><button type="button" id="ua_gen">Generar</button></div>
+            <div class="ua-roles">${tarjeta('ua_modo', 'invitar', true, 'Invitación por correo', 'Le llega un enlace y crea su propia contraseña. El plan gratuito de Supabase envía pocos correos por hora: para varias personas conviene la contraseña temporal.')}${tarjeta('ua_modo', 'clave', false, 'Contraseña temporal', 'Se genera una contraseña para cada persona (puedes cambiarla arriba) y se la entregas por un canal seguro.')}</div>
           </section>` : ''}`}
         </div>
         <footer><span class="ua-err" id="ua_err" role="alert"></span><button class="pri" id="ua_s">${nuevo ? 'Crear usuario' : 'Guardar cambios'}</button><button id="ua_c">Cancelar</button></footer></aside>`;
@@ -511,7 +619,11 @@
       w.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
       const err = t => (q('#ua_err').textContent = t || '');
       const rolSel = () => esAdm ? 'admin_core' : ((q('[name=ua_rol]:checked') || {}).value || '');
-      const filasMod = rol => qa('.ua-mt tr[data-m]').filter(tr => tr.dataset.cliente === '1' || !VISTA_CLIENTE.includes(rol));   // las que ese rol puede tener
+      // Módulos contratados por los clientes marcados (null = sin límite). Lo no contratado no se ofrece.
+      const permitidos = () => { const gs = qa('.ua-cli').filter(c => c.querySelector('[data-g]').checked).map(c => grupos.find(g => g.id === c.dataset.cli)).filter(Boolean);
+        if (!gs.length || gs.some(g => !Array.isArray(g.modulos))) return null; return new Set(['inicio'].concat(...gs.map(g => g.modulos))); };
+      const filasMod = rol => { const ok = permitidos();   // las que ese rol puede tener en esos clientes
+        return qa('.ua-mt tr[data-m]').filter(tr => (tr.dataset.cliente === '1' || !VISTA_CLIENTE.includes(rol)) && (!ok || ok.has(tr.dataset.m))); };
       const caja = (tr, k) => tr.querySelector(`[data-k=${k}]`);
       // Descargar o editar exigen ver; quitar "ver" quita todo lo del módulo.
       const fijar = (tr, k, v) => { caja(tr, k).checked = v; if (k !== 'ver' && v) caja(tr, 'ver').checked = true; if (k === 'ver' && !v) ACC.forEach(a => (caja(tr, a).checked = false)); };
@@ -524,13 +636,18 @@
         const r = rolSel(), ms = q('#ua_modsec');
         if (ms) {
           ms.classList.toggle('sin-rol', !ROLES_ASIG.includes(r)); q('.ua-mt').classList.toggle('solo-cli', VISTA_CLIENTE.includes(r));
-          const fs = filasMod(r);
+          const fs = filasMod(r), ok = permitidos();
+          qa('.ua-mt tr[data-m]').forEach(tr => { const nc = !!ok && !ok.has(tr.dataset.m); tr.classList.toggle('nc', nc); if (nc) ACC.forEach(k => (caja(tr, k).checked = false)); });
+          const nNc = ok ? qa('.ua-mt tr[data-m]').filter(tr => !ok.has(tr.dataset.m) && (tr.dataset.cliente === '1' || !VISTA_CLIENTE.includes(r))).length : 0;
           qa('.ua-mt tr[data-sec-h]').forEach(h => { const de = fs.filter(tr => tr.dataset.sec === h.dataset.secH); h.hidden = !de.length;
             ACC.forEach(k => { const i = h.querySelector(`[data-sk=${k}]`), n = de.filter(tr => caja(tr, k).checked).length; i.checked = !!n && n === de.length; i.indeterminate = n > 0 && n < de.length; }); });
           q('#ua_mc').textContent = `· ${fs.filter(tr => caja(tr, 'ver').checked).length} de ${fs.length}`;
-          q('#ua_mnote').textContent = r === 'gerente_cliente' ? 'Con todo marcado, el gerente también verá los módulos que se agreguen después.' : '';
+          q('#ua_mnote').textContent = (r === 'gerente_cliente' ? 'Con todo marcado, el gerente también verá los módulos que el cliente contrate después. ' : '')
+            + (nNc ? `${nNc} módulo${nNc === 1 ? '' : 's'} no aparece${nNc === 1 ? '' : 'n'} porque el cliente no lo${nNc === 1 ? '' : 's'} tiene contratado${nNc === 1 ? '' : 's'} (se cambia en Clientes y empresas → Módulos del cliente).` : '');
         }
-        const pw = q('#ua_pw'); if (pw) pw.hidden = (q('[name=ua_modo]:checked') || {}).value !== 'clave';
+        const ps = q('#ua_ps');
+        if (ps) { const n = qa('.ua-p').length; ps.classList.toggle('con-clave', (q('[name=ua_modo]:checked') || {}).value === 'clave'); ps.classList.toggle('una', n === 1);
+          q('#ua_pc').textContent = n > 1 ? `· ${n}` : ''; q('#ua_s').textContent = n > 1 ? `Crear ${n} usuarios` : 'Crear usuario'; }
       };
       w.addEventListener('change', e => {
         const t = e.target, d = t.dataset || {};
@@ -543,9 +660,37 @@
         qa('.ua-mt tr[data-m]').forEach(tr => ACC.forEach(a => (caja(tr, a).checked = fs.includes(tr) && (k === 'todo' || (k === 'ver' && a === 'ver')))));
         tocado = true; err(''); sync(); });
       if (!esAdm) porDefecto(rolIni);
-      const gen = q('#ua_gen');
-      if (gen) gen.onclick = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'; q('#ua_cl').value = [...crypto.getRandomValues(new Uint32Array(12))].map(x => A[x % A.length]).join(''); err(''); };
-      sync(); setTimeout(() => { const f = q('#ua_e') || q('#ua_n'); if (f) f.focus(); }, 60);
+      const padd = q('#ua_padd');
+      if (padd) padd.onclick = () => { q('#ua_ps').insertAdjacentHTML('beforeend', persona()); err(''); sync(); const l = qa('[data-pe=email]'); l[l.length - 1].focus(); };
+      w.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.ua-prm'); if (b && qa('.ua-p').length > 1) { b.closest('.ua-p').remove(); err(''); sync(); } });
+      // Cambiar la contraseña de un usuario existente: la define el administrador y se la entrega (función "usuarios", accion "clave").
+      const rok = q('#ua_rok');
+      if (rok) {
+        const rmsg = h => (q('#ua_rmsg').innerHTML = h);
+        q('#ua_rgen').onclick = () => { q('#ua_rcl').value = genClave(); rmsg(''); };
+        rok.onclick = async () => {
+          const clave = q('#ua_rcl').value;
+          if (clave.length < 8) return rmsg('<span class="ua-err">La contraseña debe tener al menos 8 caracteres.</span>');
+          rok.disabled = true; rok.textContent = 'Cambiando…'; rmsg('');
+          const { data, error } = await sb.functions.invoke('usuarios', { body: { accion: 'clave', usuario_id: p.id, clave } });
+          rok.disabled = false; rok.textContent = 'Cambiar contraseña';
+          let t = data && data.error || '';
+          if (error) {
+            t = error.message || ''; try { const j = await error.context.json(); if (j && j.error) t = j.error; } catch (_) {}
+            if (/Failed to send|not found|404|FunctionsFetchError|FunctionsRelayError/i.test(t + (error.name || ''))) t = 'no responde la función "usuarios" en Supabase (Edge Functions).';
+          }
+          if (/correo no es válido/i.test(t)) t = 'la función "usuarios" en Supabase es la versión anterior: hay que volver a desplegarla con el código nuevo.';
+          if (t) return rmsg(`<span class="ua-err">No se pudo cambiar: ${esc(t)}</span>`);
+          const url = location.origin + '/';
+          rmsg(`<div class="ua-cred" style="margin-top:10px"><div><span>Dirección</span><b>${esc(url)}</b></div><div><span>Correo</span><b>${esc(p.email)}</b></div><div><span>Contraseña</span><b>${esc(clave)}</b></div></div>
+            <div class="ua-quick" style="margin-top:8px"><button type="button" id="ua_rcp">Copiar datos de acceso</button></div><p class="note" style="margin:0">Listo: la contraseña ya cambió. Entrégasela por un canal seguro.</p>`);
+          q('#ua_rcl').value = '';
+          q('#ua_rcp').onclick = async e => { try { await navigator.clipboard.writeText(`CORE · ${url}
+Correo: ${p.email}
+Contraseña: ${clave}`); e.target.textContent = 'Copiado ✓'; } catch (_) { e.target.textContent = 'No se pudo copiar: selecciónalos a mano'; } };
+        };
+      }
+      sync(); setTimeout(() => { const f = q('[data-pe=email]') || q('#ua_n'); if (f) f.focus(); }, 60);
 
       const leerAcceso = () => qa('.ua-cli').filter(c => c.querySelector('[data-g]').checked).map(c => { const alg = c.classList.contains('alg'); return { grupo: c.dataset.cli, alg, empresas: alg ? [...c.querySelectorAll('[data-e]:checked')].map(i => i.dataset.e) : null }; });
       const leerModulos = (uid, rol) => filasMod(rol)
@@ -555,11 +700,18 @@
       const esTotal = (rol, filas) => rol === 'gerente_cliente' && filas.length === filasMod(rol).length && filas.every(f => f.ver && f.descargar && f.editar);
 
       q('#ua_s').onclick = async () => {
-        const btn = q('#ua_s'), nombre = q('#ua_n').value.trim(), rol = rolSel(), acc = esAdm ? [] : leerAcceso();
-        const email = nuevo ? q('#ua_e').value.trim().toLowerCase() : p.email;
-        if (nuevo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err('Escribe un correo válido.');
-        if (nuevo && perfiles.some(x => (x.email || '').toLowerCase() === email)) return err('Ese correo ya tiene usuario.');
-        if (!nombre) return err('Escribe el nombre de la persona.');
+        const btn = q('#ua_s'), rol = rolSel(), acc = esAdm ? [] : leerAcceso(), modo = nuevo ? q('[name=ua_modo]:checked').value : '';
+        const gente = nuevo
+          ? qa('.ua-p').map(f => ({ email: f.querySelector('[data-pe=email]').value.trim().toLowerCase(), nombre: f.querySelector('[data-pe=nombre]').value.trim(), clave: modo === 'clave' ? f.querySelector('[data-pe=clave]').value : '' }))
+          : [{ email: p.email, nombre: q('#ua_n').value.trim(), clave: '' }];
+        const varias = gente.length > 1, de = (x, i) => varias ? ` (persona ${i + 1}${x.email ? ': ' + x.email : ''})` : '';
+        for (const [i, x] of gente.entries()) {
+          if (nuevo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email)) return err('Escribe un correo válido' + de(x, i) + '.');
+          if (nuevo && perfiles.some(y => (y.email || '').toLowerCase() === x.email)) return err('Ese correo ya tiene usuario' + de(x, i) + '.');
+          if (nuevo && gente.findIndex(y => y.email === x.email) !== i) return err('Ese correo está repetido' + de(x, i) + '.');
+          if (!x.nombre) return err('Escribe el nombre de la persona' + de(x, i) + '.');
+          if (nuevo && modo === 'clave' && x.clave.length < 8) return err('La contraseña temporal debe tener al menos 8 caracteres' + de(x, i) + '.');
+        }
         if (!esAdm) {
           if (!rol) return err('Elige un rol.');
           if (!acc.length) return err('Marca al menos un cliente.');
@@ -567,48 +719,54 @@
           if (sinE) return err(`Marca al menos una empresa de ${gNom(sinE.grupo)}, o elige "Todas sus empresas".`);
           if (!leerModulos('', rol).length) return err('Marca al menos un módulo.');
         }
-        const modo = nuevo ? q('[name=ua_modo]:checked').value : '', clave = nuevo && modo === 'clave' ? q('#ua_cl').value : '';
-        if (nuevo && modo === 'clave' && clave.length < 8) return err('La contraseña temporal debe tener al menos 8 caracteres.');
-        const rotulo = btn.textContent; btn.disabled = true; btn.textContent = nuevo ? 'Creando…' : 'Guardando…'; err('');
+        const rotulo = btn.textContent; btn.disabled = true; err('');
         const fallo = t => { btn.disabled = false; btn.textContent = rotulo; err(t); };
-        let id = nuevo ? '' : p.id, reparar = false;
-        if (nuevo) {
-          const { data, error } = await sb.functions.invoke('usuarios', { body: { email, nombre, rol, grupo: acc[0].grupo, empresas: acc[0].empresas, modo, clave, redirectTo: location.origin + '/' } });
-          if (error) {
-            let t = error.message || ''; try { const j = await error.context.json(); if (j && j.error) t = j.error; } catch (_) {}
-            const det = (error.name || '') + ': ' + (error.message || '') + (error.context && error.context.status ? ' (HTTP ' + error.context.status + ')' : '');
-            if (/Failed to send|not found|404|FunctionsFetchError|FunctionsRelayError/i.test(t + det)) t = 'no responde la función "usuarios" en Supabase (Edge Functions). Detalle: ' + det;
-            return fallo('No se pudo crear: ' + t);
+        const hechos = [], fallas = [];
+        for (const [i, x] of gente.entries()) {
+          btn.textContent = nuevo ? (varias ? `Creando ${i + 1} de ${gente.length}…` : 'Creando…') : 'Guardando…';
+          let id = nuevo ? '' : p.id, reparar = false;
+          if (nuevo) {
+            const { data, error } = await sb.functions.invoke('usuarios', { body: { email: x.email, nombre: x.nombre, rol, grupo: acc[0].grupo, empresas: acc[0].empresas, modo, clave: x.clave, redirectTo: location.origin + '/' } });
+            let t = '';
+            if (error) {
+              t = error.message || ''; try { const j = await error.context.json(); if (j && j.error) t = j.error; } catch (_) {}
+              const det = (error.name || '') + ': ' + (error.message || '') + (error.context && error.context.status ? ' (HTTP ' + error.context.status + ')' : '');
+              if (/Failed to send|not found|404|FunctionsFetchError|FunctionsRelayError/i.test(t + det)) t = 'no responde la función "usuarios" en Supabase (Edge Functions). Detalle: ' + det;
+            } else if (data && data.error) t = data.error;
+            if (t) { fallas.push({ ...x, motivo: 'no se creó: ' + t }); continue; }
+            id = data.id; reparar = !!data.aviso; refrescar = true;   // "aviso": la función creó la cuenta pero no pudo guardar rol o cliente; se completa aquí
           }
-          if (data && data.error) return fallo('No se pudo crear: ' + data.error);
-          id = data.id; reparar = !!data.aviso; refrescar = true;   // "aviso": la función creó la cuenta pero no pudo guardar rol o cliente; se completa aquí
-        }
-        const errores = [], anota = r => { if (r && r.error) errores.push(r.error.message); };
-        if (!nuevo || reparar) {
-          const upd = { nombre }; if (nuevo) upd.activo = true; else if (!yo) upd.activo = q('#ua_act').checked; if (!esAdm) upd.rol = rol;
-          anota(await sb.from('perfiles').update(upd).eq('id', id));
-        }
-        if (!esAdm) {
-          for (const g of grupos) {
-            const a = acc.find(x => x.grupo === g.id);
-            if (a) { if (nuevo && !reparar && g.id === acc[0].grupo) continue; anota(await sb.from('asignaciones').upsert({ usuario_id: id, grupo_id: g.id, empresas: a.empresas })); }
-            else if (mis.some(x => x.grupo_id === g.id)) anota(await sb.from('asignaciones').delete().eq('usuario_id', id).eq('grupo_id', g.id));
+          const errores = [], anota = r => { if (r && r.error) errores.push(r.error.message); };
+          if (!nuevo || reparar) {
+            const upd = { nombre: x.nombre }; if (nuevo) upd.activo = true; else if (!yo) upd.activo = q('#ua_act').checked; if (!esAdm) upd.rol = rol;
+            anota(await sb.from('perfiles').update(upd).eq('id', id));
           }
-          const filas = leerModulos(id, rol);
-          anota(await sb.from('permisos').delete().eq('usuario_id', id));
-          if (!esTotal(rol, filas)) anota(await sb.from('permisos').insert(filas));
+          if (!esAdm) {
+            for (const g of grupos) {
+              const a = acc.find(y => y.grupo === g.id);
+              if (a) { if (nuevo && !reparar && g.id === acc[0].grupo) continue; anota(await sb.from('asignaciones').upsert({ usuario_id: id, grupo_id: g.id, empresas: a.empresas })); }
+              else if (mis.some(y => y.grupo_id === g.id) && !nuevo) anota(await sb.from('asignaciones').delete().eq('usuario_id', id).eq('grupo_id', g.id));
+            }
+            const filas = leerModulos(id, rol);
+            anota(await sb.from('permisos').delete().eq('usuario_id', id));
+            if (!esTotal(rol, filas)) anota(await sb.from('permisos').insert(filas));
+          }
+          if (errores.length) { refrescar = true; if (!nuevo) return fallo('No se pudo guardar todo: ' + errores[0] + '. Cierra y revisa la lista.'); fallas.push({ ...x, motivo: 'se creó, pero no se guardó todo (' + errores[0] + '): ábrelo en la lista y pulsa Guardar cambios' }); continue; }
+          hechos.push(x);
         }
-        if (errores.length) { refrescar = true; return fallo((nuevo ? 'El usuario se creó, pero no' : 'No') + ' se pudo guardar todo: ' + errores[0] + '. Cierra y revisa la lista.'); }
         if (!nuevo) { w.remove(); aviso('Cambios guardados.'); return abrirAdmin('usr'); }
+        if (!hechos.length) return fallo(fallas.map(f => `${f.email}: ${f.motivo}`).join(' · '));
         const url = location.origin + '/';
-        q('#ua_sub').textContent = email;
-        q('.ua-body').innerHTML = `<div class="ua-done"><div class="ua-tick">✓</div><h3>Usuario creado</h3><p>${esc(nombre)} · ${ROL_INFO[rol].t} · ${acc.map(a => esc(gNom(a.grupo))).join(', ')}</p>
-          ${modo === 'clave' ? `<div class="ua-cred"><div><span>Dirección</span><b>${esc(url)}</b></div><div><span>Correo</span><b>${esc(email)}</b></div><div><span>Contraseña temporal</span><b>${esc(clave)}</b></div></div>
-            <button type="button" id="ua_cp">Copiar datos de acceso</button><p class="note">Entrégalos por un canal seguro. La contraseña no se volverá a mostrar.</p>`
-          : `<p>Se envió una invitación a <b>${esc(email)}</b>.</p><p class="note">Pídele que revise también la carpeta de spam. El enlace le permite crear su contraseña.</p>`}</div>`;
+        q('#ua_sub').textContent = hechos.length === 1 ? hechos[0].email : `${hechos.length} usuarios`;
+        q('.ua-body').innerHTML = `<div class="ua-done"><div class="ua-tick">✓</div><h3>${hechos.length === 1 ? 'Usuario creado' : hechos.length + ' usuarios creados'}</h3>
+          <p>${ROL_INFO[rol].t} · ${acc.map(a => esc(gNom(a.grupo))).join(', ')}</p>
+          ${modo === 'clave' ? `<div class="ua-cred"><div><span>Dirección</span><b>${esc(url)}</b></div>${hechos.map(x => `<div><span>${esc(x.nombre)}<br>${esc(x.email)}</span><b>${esc(x.clave)}</b></div>`).join('')}</div>
+            <button type="button" id="ua_cp">Copiar datos de acceso</button><p class="note">Entrégalos por un canal seguro, a cada persona solo los suyos. Las contraseñas no se volverán a mostrar.</p>`
+          : `<p>Se envió una invitación a ${hechos.map(x => `<b>${esc(x.email)}</b>`).join(', ')}.</p><p class="note">Pídeles que revisen también la carpeta de spam. El enlace les permite crear su contraseña.</p>`}
+          ${fallas.length ? `<div class="ua-info warn" style="text-align:left;width:100%">No se pudo con ${fallas.length === 1 ? 'esta persona' : 'estas personas'}:<br>${fallas.map(f => `<b>${esc(f.email)}</b>: ${esc(f.motivo)}`).join('<br>')}</div>` : ''}</div>`;
         q('.ua-dw>footer').innerHTML = '<button class="pri" id="ua_ok">Listo</button>'; q('#ua_ok').onclick = cerrar;
         const cp = q('#ua_cp');
-        if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(`CORE · ${url}\nCorreo: ${email}\nContraseña temporal: ${clave}`); cp.textContent = 'Copiado ✓'; } catch (_) { cp.textContent = 'No se pudo copiar: selecciónalos a mano'; } };
+        if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(`CORE · ${url}\n` + hechos.map(x => `${x.nombre} · Correo: ${x.email} · Contraseña temporal: ${x.clave}`).join('\n')); cp.textContent = 'Copiado ✓'; } catch (_) { cp.textContent = 'No se pudo copiar: selecciónalos a mano'; } };
       };
     }
   }
