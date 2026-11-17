@@ -16,7 +16,7 @@ Plataforma → menú **Administración CORE**:
   - Gerente: aparece con todo marcado. Si se guarda con todo marcado no se escriben filas en `permisos` (acceso total, incluye módulos futuros); si se le quita algo, se guardan sus filas y queda limitado a ellas.
   - La lista de usuarios muestra el resumen: "Todos los módulos" o "12 de 22 módulos".
 - **Clientes y empresas:** crear clientes y empresas (RUC validado con dígito verificador; el error dice qué falla). Por cada cliente:
-  - **Módulos del cliente:** los módulos que tiene contratados (`grupos.modulos`; vacío = todos). Ningún usuario del cliente ve ni usa lo que no esté aquí, aunque su permiso personal lo diga. Requiere `supabase/004_modulos_cliente.sql`.
+  - **Plan de módulos por empresa (RUC):** columna "Plan de módulos" → Cambiar (`grupos.planes` = {empresa: [módulos]}; empresa ausente = todos). Se puede copiar el plan de otra empresa. Nadie de esa empresa ve ni usa lo que no esté en su plan, aunque su permiso personal lo diga; al Gerente le aparece con candado y "Contratar plan". El menú cambia según la empresa elegida arriba; en la vista consolidada vale la unión de sus empresas. Requiere `supabase/006_planes_empresa.sql` (reemplaza el plan por cliente de 004).
   - **Usuarios con acceso** a cada empresa y botón **+ Usuario** (abre "Nuevo usuario" con ese cliente y esa empresa ya marcados).
 - **Nuevo usuario** permite crear varias personas a la vez (por ejemplo 3 para la misma empresa) con el mismo rol, empresas y módulos. Con "Contraseña temporal" se genera una distinta por persona; para varias personas conviene ese modo porque el plan gratuito de Supabase envía pocos correos por hora.
 - **Cambiar contraseña** (en la ficha de cualquier usuario existente): el administrador escribe o genera la nueva contraseña, la guarda y se la entrega a la persona. La anterior deja de funcionar. Usa la función `usuarios` con `accion: "clave"`.
@@ -30,7 +30,8 @@ Crear usuarios usa la Edge Function `usuarios` (no permite crear `admin_core`; e
 - Vista CORE: todos los módulos.
 - Vista cliente: oculta los módulos con `modulos.cliente = false` (hoy `maestros` y `config`).
 - El admin cambia de vista desde su menú de usuario (se guarda en `localStorage`).
-- **Ver como cliente (todo su plan):** muestra lo que ve un Gerente con todo lo contratado por el cliente; no refleja los límites personales de cada usuario.
+- **Ver como** (menú de usuario del administrador): "Cliente · todo el plan de la empresa" (un Gerente con todo el plan) o cualquier persona que entra a ese cliente (sus permisos exactos).
+- En la ficha, el **Gerente** puede tener "Todo el plan de sus empresas" (recomendado: sin filas en `permisos`, hereda los cambios del plan) o "Solo algunos módulos" (checklist dentro del plan). Colaborador y Equipo CORE siempre usan el checklist, también limitado al plan.
 - **Ver como esta persona** (ficha del usuario): el menú, módulos y permisos exactos de ese usuario (`core.como` en `localStorage`), con una barra "Viendo como …" y el botón "Salir de esta vista". Es una vista previa de la interfaz: los datos se siguen leyendo con los permisos del administrador.
 
 ## Qué es seguridad real y qué es solo interfaz

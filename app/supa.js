@@ -11,7 +11,7 @@
   window.CORE_SB = sb;
 
   const ROLES = { admin_core: 'Administrador CORE', equipo_core: 'Equipo CORE', gerente_cliente: 'Gerente', colaborador_cliente: 'Colaborador', pendiente: 'Sin acceso' };
-  const S = { user: null, perfil: null, grupo: null, grupos: [], modulos: [], perm: {}, empresas: null, vistaCliente: false, grupoMods: null, como: null };
+  const S = { user: null, perfil: null, grupo: null, grupos: [], modulos: [], perm: {}, empresas: null, vistaCliente: false, planes: {}, empsGrupo: [], empNom: {}, como: null };
   window.CORE_SESION = S;
   let listo; const LISTO = new Promise(r => (listo = r));
 
@@ -45,6 +45,9 @@
   @media (max-width:1100px){#um .um-tx{display:none}}
   #umMenu{min-width:260px}#umMenu .um-hd{padding:8px 10px 10px;border-bottom:1px solid var(--line,#e2e8f0);margin-bottom:4px;display:flex;flex-direction:column;gap:2px}#umMenu .um-hd small{opacity:.65;font-size:12px}
   #umMenu .um-tip{font-size:11.5px;opacity:.7;padding:2px 10px 8px;max-width:240px;line-height:1.35}
+  #umMenu .um-sec{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;padding:8px 10px 2px;border-top:1px solid var(--line,#e2e8f0);margin-top:4px}
+  #umMenu button.um-on{font-weight:700}#umMenu button.um-on::after{content:'✓';margin-left:6px}
+  #umMenu #umComo{max-height:240px;overflow:auto}
   #comoBn{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;background:#9a5b00;color:#fff;border-radius:999px;padding:8px 10px 8px 18px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100vw - 32px)}
   #comoBn button{border:0;border-radius:999px;background:#fff;color:#9a5b00;font-weight:600;padding:6px 12px;cursor:pointer}
   #umMenu button{display:flex;justify-content:space-between;gap:8px;width:100%}#umMenu button small{opacity:.6}#umMenu .um-out{color:var(--bad,#b42318)}
@@ -140,6 +143,8 @@
   #usr .ua-prm{padding:4px 0;font-size:18px;line-height:1;color:var(--mut,#59617f)}#usr #ua_ps.una .ua-prm{visibility:hidden}
   @media (max-width:560px){#usr .ua-p,#usr #ua_ps.con-clave .ua-p{grid-template-columns:1fr 32px}#usr .ua-p input{grid-column:1}}
   #usr .ua-mt tr.nc{display:none}
+  #usr #ua_modsec:not(.es-ger) #ua_alc,#usr #ua_modsec.alc-plan .ua-chkl,#usr #ua_modsec.sin-rol #ua_plan{display:none}
+  #usr #ua_alc{margin-bottom:10px}#usr #ua_plan a{color:var(--acc,#1b4cf0)}
   #usr .ua-del{border-top:1px solid var(--line,#dfe4ef);padding-top:16px}
   #usr button.ua-peligro,#usr button.ua-peligro:hover{background:var(--bad,#b42318);border-color:var(--bad,#b42318);color:#fff}
   #usr #ua_del{color:var(--bad,#b42318);border-color:var(--bad,#b42318)}#usr #ua_del[hidden]{display:none}
@@ -159,6 +164,8 @@
   #usr .ce-u{border-radius:999px;padding:1px 9px;font-size:12px;background:var(--acc-soft,#e9eeff);color:var(--acc,#1b4cf0);white-space:nowrap}
   #usr .ce-u.off{opacity:.55;text-decoration:line-through}
   #usr .ce-add{padding:4px 10px;font-size:12.5px;white-space:nowrap}
+  #usr .ce-planb.lim{color:var(--warn,#9a5b00);border-color:var(--warn,#9a5b00)}#usr .ce-planrow>td{padding:0 0 10px;border-bottom:0}#usr .ce-planrow[hidden]{display:none}
+  #usr .ce-mods select{padding:4px 8px;font-size:12.5px}
   #usr .ce-new{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   #usr .ce-new input,#usr .ce-new select{padding:7px 9px;font-size:13.5px}
   #usr .ce-new input[data-f=ruc]{width:140px}#usr .ce-new input[data-f=razon],#usr #ng_n{width:230px}#usr .ce-new input[data-f=corto],#usr #ng_i{width:170px}
@@ -289,8 +296,10 @@
       <div class="menu" id="umMenu" hidden>
         <div class="um-hd"><b>${esc(nom)}</b><small>${esc(S.user.email)}</small><small>${esc(ROLES[S.perfil.rol] || '')}${S.perfil.rol === 'admin_core' ? ' · ' + (S.como ? 'viendo como ' + esc(S.como.nombre || S.como.email) : S.vistaCliente ? 'viendo como cliente (todo su plan)' : 'vista CORE') : ''}</small></div>
         ${S.grupos.length > 1 || S.perfil.rol === 'admin_core' ? `<button data-um="cliente">Cambiar cliente <small>${esc(g.nombre || '')}</small></button>` : ''}
-        ${S.perfil.rol === 'admin_core' ? `<button data-um="vista">${S.vistaCliente || S.como ? 'Volver a vista CORE' : 'Ver como cliente <small>todo su plan</small>'}</button>
-          ${S.como ? '' : '<div class="um-tip">Para ver como una persona: Usuarios y permisos → su ficha → "Ver como esta persona".</div>'}` : ''}
+        ${S.perfil.rol === 'admin_core' ? `${S.vistaCliente || S.como ? '<button data-um="core">Volver a vista CORE</button>' : ''}
+          <div class="um-sec">Ver como</div>
+          <button data-um="plan"${S.vistaCliente && !S.como ? ' class="um-on"' : ''}>Cliente <small>todo el plan de la empresa</small></button>
+          <div id="umComo"><div class="um-tip">Cargando usuarios…</div></div>` : ''}
         <button data-um="salir" class="um-out">Salir</button>
       </div>`;
     top.appendChild(w);
@@ -303,12 +312,23 @@
     const m = w.querySelector('#umMenu');
     w.querySelector('#umBtn').onclick = e => { e.stopPropagation(); m.hidden = !m.hidden; };
     document.addEventListener('click', e => { if (!w.contains(e.target)) m.hidden = true; });
-    m.querySelectorAll('[data-um]').forEach(b => b.onclick = () => {
-      const k = b.dataset.um;
+    const vista = (v, como) => { try { localStorage.setItem('core.vista', v); if (como) localStorage.setItem('core.como', como); else localStorage.removeItem('core.como'); } catch (_) {} location.reload(); };
+    m.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-um]'); if (!b) return; const k = b.dataset.um;
       if (k === 'cliente') { try { sessionStorage.setItem('core.grupoPrevio', S.grupo); localStorage.removeItem('core.grupo'); } catch (_) {} location.reload(); }
-      if (k === 'vista') { try { localStorage.setItem('core.vista', S.vistaCliente || S.como ? 'core' : 'cliente'); localStorage.removeItem('core.como'); } catch (_) {} location.reload(); }
+      if (k === 'core') vista('core');
+      if (k === 'plan') vista('cliente');
+      if (k === 'como') vista('cliente', b.dataset.id);
       if (k === 'salir') salir();
     });
+    // "Ver como": las personas que entran a este cliente (solo administrador)
+    if (S.perfil.rol === 'admin_core') (async () => {
+      const [{ data: as }, { data: ps }] = await Promise.all([sb.from('asignaciones').select('usuario_id').eq('grupo_id', S.grupo), sb.from('perfiles').select('id,nombre,email,rol')]);
+      const ids = (as || []).map(a => a.usuario_id), gente = (ps || []).filter(x => ids.includes(x.id) && ['gerente_cliente', 'colaborador_cliente', 'equipo_core'].includes(x.rol));
+      const c = w.querySelector('#umComo'); if (!c) return;
+      c.innerHTML = gente.map(x => `<button data-um="como" data-id="${esc(x.id)}"${S.como && S.como.id === x.id ? ' class="um-on"' : ''}>${esc(x.nombre || x.email)} <small>${esc(ROLES[x.rol] || '')}</small></button>`).join('')
+        || `<div class="um-tip">Nadie más entra a ${esc(g.nombre || S.grupo)} todavía.</div>`;
+    })();
   }
   // Páginas del módulo "Administración CORE" (se muestran en el área principal)
   function abrirAdmin(p) {
@@ -330,7 +350,10 @@
     S.perm = Object.fromEntries((perms || []).map(p => [p.modulo, p]));
     const a = (asg || [])[0]; S.empresas = a && a.empresas && a.empresas.length ? a.empresas : null;
     try { S.vistaCliente = S.perfil.rol === 'admin_core' && localStorage.getItem('core.vista') === 'cliente'; } catch (_) { S.vistaCliente = false; }
-    const gm = (S.grupos.find(x => x.id === S.grupo) || {}).modulos; S.grupoMods = Array.isArray(gm) ? gm : null;   // módulos contratados por el cliente (null = todos)
+    // Plan de módulos de cada empresa del cliente ({empresa: [módulos]}; empresa ausente = todos) y la lista de empresas.
+    const pl = (S.grupos.find(x => x.id === S.grupo) || {}).planes; S.planes = pl && typeof pl === 'object' ? pl : {};
+    const { data: cfg } = await sb.from('registros').select('id,data').eq('grupo_id', S.grupo).eq('coleccion', 'cfg');
+    const es = (cfg || []).filter(r => r.data && r.data.ruc); S.empsGrupo = es.map(r => r.id); S.empNom = Object.fromEntries(es.map(r => [r.id, r.data.corto || r.data.razon || r.id]));
     // "Ver como esta persona" (solo administrador): el menú y los permisos pasan a ser los de ese usuario.
     let comoId = null; try { comoId = S.perfil.rol === 'admin_core' ? localStorage.getItem('core.como') : null; } catch (_) {}
     if (comoId) {
@@ -346,6 +369,14 @@
       } else { try { localStorage.removeItem('core.como'); } catch (_) {} }
     }
   }
+  const planDe = e => { const x = S.planes[e]; return Array.isArray(x) ? x : null; };
+  const empActual = () => { try { return typeof st !== 'undefined' && st.emp ? st.emp : null; } catch (_) { return null; } }; // eslint-disable-line no-undef
+  function planActual() {   // null = sin límite
+    const e = empActual(), lista = e && e !== 'G' ? [e] : (S.empresas || S.empsGrupo);
+    if (!lista.length) return null;
+    const ps = lista.map(planDe); if (ps.some(x => !x)) return null;
+    return [...new Set([].concat(...ps))];
+  }
   const rolEf = () => (S.como ? S.como.rol : S.perfil.rol);   // rol con el que se arma el menú (el de la persona previsualizada, si hay)
   const esCliente = m => { const x = S.modulos.find(y => y.id === m); return !x || x.cliente; };
   function vistaDeCliente() { return S.vistaCliente || ['gerente_cliente', 'colaborador_cliente'].includes(rolEf()); }
@@ -354,7 +385,8 @@
     if (S.como && !S.como.enCliente) return false;   // la persona no tiene acceso a este cliente
     if (vistaDeCliente() && !esCliente(m)) return false;
     // Módulos que el cliente no tiene contratados: nadie los ve, salvo el administrador en vista CORE.
-    if (S.grupoMods && m !== 'inicio' && !S.grupoMods.includes(m) && (r !== 'admin_core' || S.vistaCliente)) return false;
+    const plan = planActual();
+    if (plan && m !== 'inicio' && !plan.includes(m) && (r !== 'admin_core' || S.vistaCliente)) return false;
     if (r === 'admin_core') return true;
     if (r === 'gerente_cliente' && !Object.keys(S.perm).length) return true;   // gerente sin módulos limitados: todo
     if (m === 'inicio' && que === 'ver') return true;
@@ -368,9 +400,10 @@
     const r = rolEf();
     if (S.como && !S.como.enCliente) return false;
     if (!(r === 'gerente_cliente' || (r === 'admin_core' && S.vistaCliente))) return false;
-    return !!S.grupoMods && m !== 'inicio' && !S.grupoMods.includes(m) && esCliente(m);
+    const plan = planActual();
+    return !!plan && m !== 'inicio' && !plan.includes(m) && esCliente(m);
   }
-  const linkPlan = que => { const g = (S.grupos.find(x => x.id === S.grupo) || {}).nombre || S.grupo;
+  const linkPlan = que => { const e = empActual(), g = e && e !== 'G' && S.empNom[e] ? S.empNom[e] : (S.grupos.find(x => x.id === S.grupo) || {}).nombre || S.grupo;
     return `https://wa.me/${WSP_PLANES}?text=${encodeURIComponent(`Hola, quiero contratar ${que} en CORE para ${g}.`)}`; };
   const LOCK = '<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>';
   function avisoPlan(nombre, seccion) {
@@ -493,22 +526,25 @@
       .map(a => perfil(a.usuario_id)).filter(p => p && p.rol !== 'admin_core');
     const chips = l => l.length ? l.slice(0, 3).map(p => `<span class="ce-u${p.activo ? '' : ' off'}" title="${esc(p.email)} · ${esc((ROL_INFO[p.rol] || ROL_INFO.pendiente).t)}">${esc(p.nombre || p.email.replace(/@.*/, ''))}</span>`).join('') + (l.length > 3 ? `<span class="note">y ${l.length - 3} más</span>` : '') : '<span class="note">Nadie todavía</span>';
     const secciones = [...new Set(mods.map(m => m.seccion))];
-    const resumen = g => Array.isArray(g.modulos) ? `${g.modulos.length} de ${mods.length} módulos` : 'Todos los módulos';
+    const planDeE = (g, e) => { const x = (g.planes || {})[e]; return Array.isArray(x) ? x : null; };
+    const resumenE = (g, e) => { const x = planDeE(g, e); return x ? `${x.length} de ${mods.length}` : 'Todos'; };
     const tarjeta = g => {
-      const es = EMP[g.id] || [], us = usuariosDe(g.id), lim = Array.isArray(g.modulos);
+      const es = EMP[g.id] || [], us = usuariosDe(g.id), nLim = es.filter(e => planDeE(g, e.id)).length;
       return `<section class="ce" data-ce="${esc(g.id)}">
         <div class="ce-hd"><div><h3>${esc(g.nombre)} <span class="note">(${esc(g.id)})</span></h3>
-          <div class="note">${es.length} empresa${es.length === 1 ? '' : 's'} · ${us.length} usuario${us.length === 1 ? '' : 's'} · <b class="${lim ? 'ce-lim' : ''}">${resumen(g)}</b></div></div>
-          <div class="ce-b"><button data-mods="${esc(g.id)}">Módulos del cliente</button><button class="pri" data-nu="${esc(g.id)}">+ Usuario del cliente</button></div></div>
-        <div class="ce-mods" data-mp="${esc(g.id)}" hidden>
-          <p class="note" style="margin:0 0 8px">Marca los módulos que este cliente tiene contratados. Sus usuarios solo podrán ver y usar estos módulos, aunque su permiso personal diga otra cosa. Con todo marcado, también recibe los módulos que se agreguen después.</p>
-          <div class="ua-quick"><button type="button" data-mq="todo">Marcar todo</button><button type="button" data-mq="nada">Quitar todo</button></div>
-          <div class="ce-grid">${secciones.map(s => `<div><b class="ce-sec">${esc(s || 'Otros')}</b>${mods.filter(m => m.seccion === s).map(m => `<label class="ua-chk"><input type="checkbox" data-mm="${esc(m.id)}"${m.id === 'inicio' ? ' checked disabled' : !lim || g.modulos.includes(m.id) ? ' checked' : ''}> ${esc(m.nombre)}${m.cliente ? '' : ' <span class="note">solo CORE</span>'}</label>`).join('')}</div>`).join('')}</div>
-          <div class="ce-acc"><button class="pri" data-msave="${esc(g.id)}">Guardar módulos</button><button data-mcancel="${esc(g.id)}">Cancelar</button><span class="ce-err" data-merr="${esc(g.id)}"></span></div>
-        </div>
-        <table class="ce-t"><thead><tr><th>Código</th><th>RUC</th><th>Razón social</th><th>Nombre corto</th><th>Régimen</th><th>Usuarios con acceso</th><th></th></tr></thead><tbody>
+          <div class="note">${es.length} empresa${es.length === 1 ? '' : 's'} · ${us.length} usuario${us.length === 1 ? '' : 's'}${nLim ? ` · <b class="ce-lim">${nLim} con módulos limitados</b>` : ' · todas con todos los módulos'}</div></div>
+          <div class="ce-b"><button class="pri" data-nu="${esc(g.id)}">+ Usuario del cliente</button></div></div>
+        <table class="ce-t"><thead><tr><th>Código</th><th>RUC</th><th>Razón social</th><th>Nombre corto</th><th>Régimen</th><th>Plan de módulos</th><th>Usuarios con acceso</th><th></th></tr></thead><tbody>
           ${es.map(e => `<tr><td>${esc(e.id)}</td><td>${esc(e.data.ruc || '')}</td><td>${esc(e.data.razon || '')}</td><td>${esc(e.data.corto || '')}</td><td>${esc(e.data.regT || '')}</td>
-            <td><div class="ce-us">${chips(usuariosDe(g.id, e.id))}</div></td><td><button class="ce-add" data-nue="${esc(g.id)}" data-e="${esc(e.id)}">+ Usuario</button></td></tr>`).join('') || '<tr><td colspan="7" class="note">Sin empresas todavía. Agrégala abajo.</td></tr>'}
+            <td><button class="ce-add ce-planb${planDeE(g, e.id) ? ' lim' : ''}" data-pm="${esc(g.id)}" data-e="${esc(e.id)}" title="Elegir los módulos de esta empresa">${resumenE(g, e.id)} · Cambiar</button></td>
+            <td><div class="ce-us">${chips(usuariosDe(g.id, e.id))}</div></td><td><button class="ce-add" data-nue="${esc(g.id)}" data-e="${esc(e.id)}">+ Usuario</button></td></tr>
+            <tr class="ce-planrow" data-pr="${esc(g.id)}:${esc(e.id)}" hidden><td colspan="8"><div class="ce-mods">
+              <p class="note" style="margin:0 0 8px">Módulos que tiene <b>${esc(e.data.corto || e.data.razon || e.id)}</b>. Lo que no marques aparece con candado y "Contratar plan" para sus usuarios, y nadie de esta empresa puede verlo ni usarlo. Con todo marcado, también recibe los módulos que se agreguen después.</p>
+              <div class="ua-quick"><button type="button" data-mq="todo">Marcar todo</button><button type="button" data-mq="nada">Quitar todo</button>
+                ${es.length > 1 ? `<select data-copia aria-label="Copiar el plan de otra empresa"><option value="">Copiar de otra empresa…</option>${es.filter(o => o.id !== e.id).map(o => `<option value="${esc(o.id)}">${esc(o.data.corto || o.data.razon || o.id)} (${resumenE(g, o.id)})</option>`).join('')}</select>` : ''}</div>
+              <div class="ce-grid">${secciones.map(s => `<div><b class="ce-sec">${esc(s || 'Otros')}</b>${mods.filter(m => m.seccion === s).map(m => `<label class="ua-chk"><input type="checkbox" data-mm="${esc(m.id)}"${m.id === 'inicio' ? ' checked disabled' : !planDeE(g, e.id) || planDeE(g, e.id).includes(m.id) ? ' checked' : ''}> ${esc(m.nombre)}${m.cliente ? '' : ' <span class="note">solo CORE</span>'}</label>`).join('')}</div>`).join('')}</div>
+              <div class="ce-acc"><button class="pri" data-msave="${esc(g.id)}" data-e="${esc(e.id)}">Guardar plan de ${esc(e.data.corto || e.id)}</button><button data-mcancel>Cancelar</button><span class="ce-err" data-merr></span></div>
+            </div></td></tr>`).join('') || '<tr><td colspan="8" class="note">Sin empresas todavía. Agrégala abajo.</td></tr>'}
         </tbody></table>
         <div class="ce-new"><span class="note">Agregar empresa a <b>${esc(g.nombre)}</b>:</span>
           <input data-ne="${esc(g.id)}" data-f="ruc" placeholder="RUC (11 dígitos)" inputmode="numeric" aria-label="RUC de la nueva empresa de ${esc(g.nombre)}">
@@ -519,7 +555,7 @@
       </section>`;
     };
     el.innerHTML = `<div class="bx">
-      <div class="ua-top"><div><div class="note ua-kick">Administración CORE</div><h2>Clientes y empresas</h2><p class="note">Un <b>cliente</b> agrupa una o varias empresas (RUC). Aquí eliges qué módulos tiene cada cliente y quién entra a cada empresa.</p></div>
+      <div class="ua-top"><div><div class="note ua-kick">Administración CORE</div><h2>Clientes y empresas</h2><p class="note">Un <b>cliente</b> agrupa una o varias empresas (RUC). Cada empresa tiene su <b>plan de módulos</b>; sus usuarios heredan ese plan y lo que no está incluido les aparece con candado.</p></div>
         <div class="ua-topb"><button id="u_x">← Volver</button></div></div>
       ${grupos.map(tarjeta).join('') || '<div class="ua-empty">Todavía no hay clientes. Crea el primero abajo.</div>'}
       <section class="ce"><h3>Nuevo cliente</h3>
@@ -527,19 +563,25 @@
     el.querySelector('#u_x').onclick = cerrarAdmin;
     el.querySelectorAll('[data-nu]').forEach(b => b.onclick = () => nuevoUsuarioPara(b.dataset.nu, null));
     el.querySelectorAll('[data-nue]').forEach(b => b.onclick = () => nuevoUsuarioPara(b.dataset.nue, b.dataset.e));
-    const panel = g => el.querySelector(`[data-mp="${g}"]`);
-    el.querySelectorAll('[data-mods]').forEach(b => b.onclick = () => { const p = panel(b.dataset.mods); p.hidden = !p.hidden; });
+    const fila = (g, e) => el.querySelector(`[data-pr="${g}:${e}"]`);
+    el.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { const r = fila(b.dataset.pm, b.dataset.e); r.hidden = !r.hidden; });
     el.querySelectorAll('[data-mcancel]').forEach(b => b.onclick = () => abrirAdmin('emp'));
     el.querySelectorAll('[data-mq]').forEach(b => b.onclick = () => b.closest('.ce-mods').querySelectorAll('[data-mm]:not([disabled])').forEach(i => (i.checked = b.dataset.mq === 'todo')));
+    el.querySelectorAll('[data-copia]').forEach(s => s.onchange = () => {
+      if (!s.value) return; const [g] = s.closest('tr').dataset.pr.split(':'), x = planDeE(grupos.find(y => y.id === g), s.value);
+      s.closest('.ce-mods').querySelectorAll('[data-mm]:not([disabled])').forEach(i => (i.checked = !x || x.includes(i.dataset.mm)));
+    });
     el.querySelectorAll('[data-msave]').forEach(b => b.onclick = async () => {
-      const g = b.dataset.msave, cajas = [...panel(g).querySelectorAll('[data-mm]')], err = t => (el.querySelector(`[data-merr="${g}"]`).textContent = t);
+      const gid = b.dataset.msave, e = b.dataset.e, cont = b.closest('.ce-mods'), cajas = [...cont.querySelectorAll('[data-mm]')], err = t => (cont.querySelector('[data-merr]').textContent = t);
       const marcados = cajas.filter(i => i.checked).map(i => i.dataset.mm);
       if (marcados.length <= 1) return err('Marca al menos un módulo además de Inicio.');
+      const g = grupos.find(y => y.id === gid), planes = { ...(g.planes || {}) };
+      if (marcados.length === cajas.length) delete planes[e]; else planes[e] = marcados;
       b.disabled = true; err('Guardando…');
-      const { data: hecho, error } = await sb.from('grupos').update({ modulos: marcados.length === cajas.length ? null : marcados }).eq('id', g).select('id');
-      if (!error && !(hecho && hecho.length)) { b.disabled = false; return err('No se guardó: la base no permitió el cambio. Revisa que tu usuario sea Administrador CORE en Supabase.'); }
-      if (error) { b.disabled = false; return err(/modulos/.test(error.message) ? 'Falta preparar la base: corre supabase/004_modulos_cliente.sql en Supabase → SQL Editor.' : 'No se pudo guardar: ' + error.message); }
-      aviso('Módulos del cliente guardados.'); abrirAdmin('emp');
+      const { data: hecho, error } = await sb.from('grupos').update({ planes }).eq('id', gid).select('id');
+      if (error) { b.disabled = false; return err(/planes/.test(error.message) ? 'Falta preparar la base: corre supabase/006_planes_empresa.sql en Supabase → SQL Editor.' : 'No se pudo guardar: ' + error.message); }
+      if (!(hecho && hecho.length)) { b.disabled = false; return err('No se guardó: la base no permitió el cambio. Revisa que tu usuario sea Administrador CORE en Supabase.'); }
+      aviso('Plan de la empresa guardado.'); abrirAdmin('emp');
     });
     el.querySelectorAll('[data-addemp]').forEach(b => b.onclick = async () => {
       const g = b.dataset.addemp, v = f => (el.querySelector(`[data-ne="${g}"][data-f="${f}"]`).value || '').trim(), err = t => (el.querySelector(`[data-err="${g}"]`).textContent = t);
@@ -591,7 +633,7 @@
     const cuenta = r => perfiles.filter(p => !r || p.rol === r).length;
     const modsDe = rol => mods.filter(m => m.cliente || !VISTA_CLIENTE.includes(rol));
     const resumenMods = p => { const n = permDe(p.id).length, t = modsDe(p.rol).length;
-      return p.rol === 'gerente_cliente' ? (n ? `${n} de ${t} módulos` : 'Todos los módulos') : CON_MODULOS.includes(p.rol) && n ? `${n} de ${t} módulos` : ''; };
+      return p.rol === 'gerente_cliente' ? (n ? `${n} de ${t} módulos` : 'Todo el plan de su empresa') : CON_MODULOS.includes(p.rol) && n ? `${n} de ${t} módulos` : ''; };
 
     el.innerHTML = `<div class="bx">
       <div class="ua-top"><div><div class="note ua-kick">Administración CORE</div><h2>Usuarios y permisos</h2><p class="note">Quién entra a la plataforma, con qué rol y a qué clientes y empresas.</p></div>
@@ -687,9 +729,11 @@
           </section>
           <section class="ua-sec" id="ua_modsec"><h3>Módulos y acciones <span id="ua_mc"></span></h3>
             <div class="ua-info" id="ua_mrol">Elige un rol arriba y aquí podrás marcar qué módulos ve esta persona y qué puede hacer en cada uno.</div>
-            <p class="note" style="margin:0 0 8px">Marca lo que esta persona puede hacer en cada módulo; lo que no marques queda bloqueado y no aparece en su menú. "Editar" incluye crear y eliminar. Inicio siempre es visible. <span id="ua_mnote"></span></p>
-            <div class="ua-quick"><button type="button" data-q="todo">Marcar todo</button><button type="button" data-q="ver">Solo lectura</button><button type="button" data-q="nada">Quitar todo</button></div>
-            <table class="ua-mt"><thead><tr><th>Módulo</th><th>Ver</th><th>Descargar</th><th>Editar</th></tr></thead><tbody>${checklist}</tbody></table>
+            <div class="ua-info" id="ua_plan"></div>
+            <div class="ua-roles ua-alc" id="ua_alc">${tarjeta('ua_alc', 'plan', true, 'Todo el plan de sus empresas (recomendado)', 'Ve y gestiona todos los módulos que tienen sus empresas. Si cambias el plan de una empresa, lo recibe solo.')}${tarjeta('ua_alc', 'algunos', false, 'Solo algunos módulos', 'Eliges abajo qué módulos y acciones tiene, dentro del plan de sus empresas.')}</div>
+            <p class="note ua-chkl" style="margin:0 0 8px">Marca lo que esta persona puede hacer en cada módulo; lo que no marques queda bloqueado y no aparece en su menú. "Editar" incluye crear y eliminar. Inicio siempre es visible. <span id="ua_mnote"></span></p>
+            <div class="ua-quick ua-chkl"><button type="button" data-q="todo">Marcar todo</button><button type="button" data-q="ver">Solo lectura</button><button type="button" data-q="nada">Quitar todo</button></div>
+            <table class="ua-mt ua-chkl"><thead><tr><th>Módulo</th><th>Ver</th><th>Descargar</th><th>Editar</th></tr></thead><tbody>${checklist}</tbody></table>
           </section>
           ${nuevo ? `<section class="ua-sec"><h3>Cómo entrará</h3>
             <div class="ua-roles">${tarjeta('ua_modo', 'invitar', true, 'Invitación por correo', 'Le llega un enlace y crea su propia contraseña. El plan gratuito de Supabase envía pocos correos por hora: para varias personas conviene la contraseña temporal.')}${tarjeta('ua_modo', 'clave', false, 'Contraseña temporal', 'Se genera una contraseña para cada persona (puedes cambiarla arriba) y se la entregas por un canal seguro.')}</div>
@@ -712,14 +756,19 @@
       const err = t => (q('#ua_err').textContent = t || '');
       const rolSel = () => esAdm ? 'admin_core' : ((q('[name=ua_rol]:checked') || {}).value || '');
       // Módulos contratados por los clientes marcados (null = sin límite). Lo no contratado no se ofrece.
-      const permitidos = () => { const gs = qa('.ua-cli').filter(c => c.querySelector('[data-g]').checked).map(c => grupos.find(g => g.id === c.dataset.cli)).filter(Boolean);
-        if (!gs.length || gs.some(g => !Array.isArray(g.modulos))) return null; return new Set(['inicio'].concat(...gs.map(g => g.modulos))); };
+      // Empresas marcadas y su plan de módulos (null = sin límite). Lo permitido es la unión de los planes de esas empresas.
+      const empresasMarcadas = () => qa('.ua-cli').filter(c => c.querySelector('[data-g]').checked).flatMap(c => { const g = grupos.find(x => x.id === c.dataset.cli); if (!g) return [];
+        const ids = c.classList.contains('alg') ? [...c.querySelectorAll('[data-e]:checked')].map(i => i.dataset.e) : (EMP[g.id] || []).map(e => e.id);
+        return ids.map(id => { const e = (EMP[g.id] || []).find(x => x.id === id), pl = (g.planes || {})[id]; return { nombre: e ? nomEmp(e) : id, plan: Array.isArray(pl) ? pl : null }; }); });
+      const permitidos = () => { const es = empresasMarcadas(); if (!es.length || es.some(e => !e.plan)) return null; return new Set(['inicio'].concat(...es.map(e => e.plan))); };
+      const alcance = () => rolSel() === 'gerente_cliente' ? ((q('[name=ua_alc]:checked') || {}).value || 'plan') : 'algunos';
       const filasMod = rol => { const ok = permitidos();   // las que ese rol puede tener en esos clientes
         return qa('.ua-mt tr[data-m]').filter(tr => (tr.dataset.cliente === '1' || !VISTA_CLIENTE.includes(rol)) && (!ok || ok.has(tr.dataset.m))); };
       const caja = (tr, k) => tr.querySelector(`[data-k=${k}]`);
       // Descargar o editar exigen ver; quitar "ver" quita todo lo del módulo.
       const fijar = (tr, k, v) => { caja(tr, k).checked = v; if (k !== 'ver' && v) caja(tr, 'ver').checked = true; if (k === 'ver' && !v) ACC.forEach(a => (caja(tr, a).checked = false)); };
       let tocado = false;   // mientras no toquen el checklist, cambiar de rol trae lo guardado o lo propio del rol
+      if (q('[name=ua_alc]')) { const v = !nuevo && p.rol === 'gerente_cliente' && Object.keys(miPerm).length ? 'algunos' : 'plan'; q(`[name=ua_alc][value=${v}]`).checked = true; }
       const porDefecto = r => { const todo = r === 'gerente_cliente' && !Object.keys(miPerm).length;
         qa('.ua-mt tr[data-m]').forEach(tr => ACC.forEach(k => (caja(tr, k).checked = todo || !!(miPerm[tr.dataset.m] || {})[k]))); };
       const sync = () => {
@@ -728,14 +777,17 @@
         const r = rolSel(), ms = q('#ua_modsec');
         if (ms) {
           ms.classList.toggle('sin-rol', !ROLES_ASIG.includes(r)); q('.ua-mt').classList.toggle('solo-cli', VISTA_CLIENTE.includes(r));
+          ms.classList.toggle('es-ger', r === 'gerente_cliente'); ms.classList.toggle('alc-plan', alcance() === 'plan');
+          const em = empresasMarcadas();
+          q('#ua_plan').innerHTML = em.length ? `Plan de sus empresas: ${em.map(e => `<b>${esc(e.nombre)}</b> ${e.plan ? `${e.plan.length} de ${mods.length} módulos` : 'todos los módulos'}`).join(' · ')}. Lo que no está en el plan no se puede dar; se cambia en <a href="#" id="ua_irplan">Clientes y empresas</a>.` : 'Marca arriba a qué empresas entrará para ver el plan de módulos que hereda.';
+          const ir = q('#ua_irplan'); if (ir) ir.onclick = e => { e.preventDefault(); w.remove(); abrirAdmin('emp'); };
           const fs = filasMod(r), ok = permitidos();
           qa('.ua-mt tr[data-m]').forEach(tr => { const nc = !!ok && !ok.has(tr.dataset.m); tr.classList.toggle('nc', nc); if (nc) ACC.forEach(k => (caja(tr, k).checked = false)); });
           const nNc = ok ? qa('.ua-mt tr[data-m]').filter(tr => !ok.has(tr.dataset.m) && (tr.dataset.cliente === '1' || !VISTA_CLIENTE.includes(r))).length : 0;
           qa('.ua-mt tr[data-sec-h]').forEach(h => { const de = fs.filter(tr => tr.dataset.sec === h.dataset.secH); h.hidden = !de.length;
             ACC.forEach(k => { const i = h.querySelector(`[data-sk=${k}]`), n = de.filter(tr => caja(tr, k).checked).length; i.checked = !!n && n === de.length; i.indeterminate = n > 0 && n < de.length; }); });
-          q('#ua_mc').textContent = `· ${fs.filter(tr => caja(tr, 'ver').checked).length} de ${fs.length}`;
-          q('#ua_mnote').textContent = (r === 'gerente_cliente' ? 'Con todo marcado, el gerente también verá los módulos que el cliente contrate después. ' : '')
-            + (nNc ? `${nNc} módulo${nNc === 1 ? '' : 's'} no aparece${nNc === 1 ? '' : 'n'} porque el cliente no lo${nNc === 1 ? '' : 's'} tiene contratado${nNc === 1 ? '' : 's'} (se cambia en Clientes y empresas → Módulos del cliente).` : '');
+          q('#ua_mc').textContent = alcance() === 'plan' ? '· todo el plan' : `· ${fs.filter(tr => caja(tr, 'ver').checked).length} de ${fs.length}`;
+          q('#ua_mnote').textContent = nNc ? `${nNc} módulo${nNc === 1 ? '' : 's'} no aparece${nNc === 1 ? '' : 'n'} porque no está${nNc === 1 ? '' : 'n'} en el plan de sus empresas.` : '';
         }
         const ps = q('#ua_ps');
         if (ps) { const n = qa('.ua-p').length; ps.classList.toggle('con-clave', (q('[name=ua_modo]:checked') || {}).value === 'clave'); ps.classList.toggle('una', n === 1);
@@ -837,7 +889,7 @@ Contraseña: ${clave}`); e.target.textContent = 'Copiado ✓'; } catch (_) { e.t
           if (!acc.length) return err('Marca al menos un cliente.');
           const sinE = acc.find(a => a.alg && !a.empresas.length);
           if (sinE) return err(`Marca al menos una empresa de ${gNom(sinE.grupo)}, o elige "Todas sus empresas".`);
-          if (!leerModulos('', rol).length) return err('Marca al menos un módulo.');
+          if (alcance() !== 'plan' && !leerModulos('', rol).length) return err('Marca al menos un módulo, o elige "Todo el plan de sus empresas".');
         }
         const rotulo = btn.textContent; btn.disabled = true; err('');
         const fallo = t => { btn.disabled = false; btn.textContent = rotulo; err(t); };
@@ -875,7 +927,7 @@ Contraseña: ${clave}`); e.target.textContent = 'Copiado ✓'; } catch (_) { e.t
             }
             const filas = leerModulos(id, rol);
             anota(await sb.from('permisos').delete().eq('usuario_id', id));
-            if (!esTotal(rol, filas)) anota(await sb.from('permisos').insert(filas));
+            if (alcance() !== 'plan' && !esTotal(rol, filas)) anota(await sb.from('permisos').insert(filas));
           }
           if (errores.length) { refrescar = true; if (!nuevo) return fallo('No se pudo guardar todo: ' + errores[0] + '. Cierra y revisa la lista.'); fallas.push({ ...x, motivo: 'se creó, pero no se guardó todo (' + errores[0] + '): ábrelo en la lista y pulsa Guardar cambios' }); continue; }
           hechos.push(x);
