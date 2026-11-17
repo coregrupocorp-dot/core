@@ -335,6 +335,32 @@
     const p = S.perm[m]; if (!p) return false;
     return que === 'ver' ? (p.ver || p.editar) : !!p[que];
   }
+  // Módulos que el cliente no tiene en su plan: al Gerente (y al administrador en "Ver como cliente") se le muestran con candado
+  // y un botón "Contratar plan" que abre WhatsApp de CORE. A los demás roles simplemente no les aparecen.
+  const WSP_PLANES = '51961783820';
+  function bloqueado(m) {
+    const r = S.perfil.rol;
+    if (!(r === 'gerente_cliente' || (r === 'admin_core' && S.vistaCliente))) return false;
+    return !!S.grupoMods && m !== 'inicio' && !S.grupoMods.includes(m) && esCliente(m);
+  }
+  const linkPlan = que => { const g = (S.grupos.find(x => x.id === S.grupo) || {}).nombre || S.grupo;
+    return `https://wa.me/${WSP_PLANES}?text=${encodeURIComponent(`Hola, quiero contratar ${que} en CORE para ${g}.`)}`; };
+  const LOCK = '<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>';
+  function avisoPlan(nombre, seccion) {
+    const que = seccion ? `el módulo de ${seccion}` : `el módulo ${nombre}`;
+    let m = document.getElementById('planM'); if (m) m.remove();
+    m = document.createElement('div'); m.id = 'planM';
+    m.innerHTML = `<div class="pm-bx" role="dialog" aria-modal="true" aria-labelledby="pm_t"><div class="pm-ic">${LOCK}</div>
+      <h2 id="pm_t">${esc(nombre)} no está incluido en tu plan</h2>
+      <p>Con ${esc(que)} tendrás ${seccion === 'Operaciones' ? 'el control de inventario y mermas, costos y presupuestos, activos fijos y flota' : 'esta información integrada con el resto de tu empresa'} dentro de CORE. Escríbenos y te ayudamos a activarlo.</p>
+      <a class="pm-go" href="${linkPlan(que)}" target="_blank" rel="noopener">Contratar plan por WhatsApp</a>
+      <button type="button" class="pm-x">Ahora no</button></div>`;
+    document.body.appendChild(m);
+    const cerrar = () => m.remove();
+    m.onclick = e => { if (e.target === m || e.target.closest('.pm-x')) cerrar(); };
+    m.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
+    m.querySelector('.pm-go').focus();
+  }
   const vistaActual = () => { try { return (typeof st !== 'undefined' && st.view) || (location.hash || '#inicio').slice(1).split(':')[0]; } catch (_) { return 'inicio'; } }; // eslint-disable-line no-undef
 
   function permisosUI() {
@@ -345,14 +371,35 @@
       #sideFt{margin-top:auto;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}#sideFt .nv{opacity:.85}#sideFt .nv:hover{opacity:1}
       body.side-min #usr.pagina{left:64px}
       @media (max-width:820px){#sideTg{display:none}}
-      body.solo-lectura #newBtn,body.solo-lectura #dwS,body.solo-lectura #dwDel{display:none!important}`;
+      body.solo-lectura #newBtn,body.solo-lectura #dwS,body.solo-lectura #dwDel{display:none!important}
+      #side .nv.bloq{opacity:.55}#side .nv.bloq:hover{opacity:.8}
+      #side .nv .lk{width:14px;height:14px;margin-left:auto;flex:none;stroke:currentColor;fill:none;stroke-width:2}
+      #side .sgl.sgl-bloq{opacity:1;display:flex;align-items:center;justify-content:space-between;gap:6px}#side .sgl-bloq>span{opacity:.6}
+      #side .sgl-plan{display:inline-flex;align-items:center;gap:5px;text-transform:none;letter-spacing:0;font-size:11px;font-weight:600;color:#fff;background:#16a34a;border-radius:999px;padding:2px 9px 2px 7px;text-decoration:none;white-space:nowrap}
+      #side .sgl-plan:hover{background:#15803d}#side .sgl-plan i{width:7px;height:7px;border-radius:50%;background:#fde047;box-shadow:0 0 0 0 rgba(253,224,71,.7);animation:planPulso 1.8s infinite}
+      @keyframes planPulso{70%{box-shadow:0 0 0 6px rgba(253,224,71,0)}100%{box-shadow:0 0 0 0 rgba(253,224,71,0)}}
+      @media (prefers-reduced-motion:reduce){#side .sgl-plan i{animation:none}}
+      body.side-min #side .nv .lk{display:none}
+      #planM{position:fixed;inset:0;z-index:9990;background:rgba(8,12,30,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+      #planM .pm-bx{background:var(--surface,#fff);color:var(--ink,#0e1433);border-radius:16px;max-width:420px;width:100%;padding:26px 24px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+      #planM .pm-ic{width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:var(--warn-soft,#fff1d6);color:var(--warn,#9a5b00);display:flex;align-items:center;justify-content:center}
+      #planM .pm-ic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+      #planM h2{font-size:18px;margin:0 0 8px}#planM p{font-size:14px;line-height:1.5;color:var(--mut,#59617f);margin:0 0 18px}
+      #planM .pm-go{display:block;background:#16a34a;color:#fff;border-radius:10px;padding:11px;font-weight:600;text-decoration:none}#planM .pm-go:hover{background:#15803d}
+      #planM .pm-x{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line,#dfe4ef);background:none;color:inherit;cursor:pointer}`;
     document.head.appendChild(css2);
     try { if (localStorage.getItem('core.menu') === 'min') document.body.classList.add('side-min'); } catch (_) {}
     let ocupado = false;
     const aplicar = () => {
       if (ocupado) return; ocupado = true;
       try {
-        document.querySelectorAll('#side [data-go]').forEach(b => { if (!puede(b.dataset.go, 'ver')) b.remove(); });
+        document.querySelectorAll('#side [data-go]').forEach(b => {
+          if (bloqueado(b.dataset.go)) { if (!b.classList.contains('bloq')) { b.classList.add('bloq'); b.classList.remove('on'); b.removeAttribute('aria-current'); b.setAttribute('aria-disabled', 'true'); b.title = 'No incluido en tu plan'; b.insertAdjacentHTML('beforeend', LOCK); } }
+          else if (!puede(b.dataset.go, 'ver')) b.remove(); });
+        document.querySelectorAll('#side .sgl').forEach(g => { if (g.closest('#admG') || g.classList.contains('sgl-bloq')) return;
+          const its = []; let n = g.nextElementSibling; while (n && !n.classList.contains('sgl')) { if (n.dataset && n.dataset.go) its.push(n); n = n.nextElementSibling; }
+          if (its.length && its.every(b => b.classList.contains('bloq'))) { const s = g.textContent.trim(); g.classList.add('sgl-bloq'); g.dataset.sec = s;
+            g.innerHTML = `<span>${esc(s)}</span><a class="sgl-plan" href="${linkPlan('el módulo de ' + s)}" target="_blank" rel="noopener" title="Escríbenos por WhatsApp para activar ${esc(s)}"><i></i>Contratar plan</a>`; } });
         document.querySelectorAll('#side .sgl').forEach(g => { if (g.closest('#admG')) return; let n = g.nextElementSibling; let hay = false; while (n && !n.classList.contains('sgl')) { if (n.dataset && n.dataset.go) hay = true; n = n.nextElementSibling; } if (!hay) g.remove(); });
         const side = document.getElementById('side');
         if (side && !document.getElementById('sideFt')) {
@@ -377,13 +424,16 @@
           side.appendChild(ft);
         }
         const v = vistaActual();
-        if (!puede(v, 'ver')) { const primero = document.querySelector('#side [data-go]'); if (primero) primero.click(); }
+        if (!puede(v, 'ver')) { const primero = document.querySelector('#side [data-go]:not(.bloq)'); if (primero) primero.click(); }
         document.body.classList.toggle('solo-lectura', !puede(vistaActual(), 'editar'));
       } finally { ocupado = false; }
     };
     new MutationObserver(aplicar).observe(document.body, { childList: true, subtree: true });
     aplicar();
-    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-go]'); if (b && !puede(b.dataset.go, 'ver')) { e.stopPropagation(); e.preventDefault(); return; } if (b) cerrarAdmin(); }, true);
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-go]');
+      if (b && bloqueado(b.dataset.go)) { e.stopPropagation(); e.preventDefault(); let h = b.previousElementSibling; while (h && !h.classList.contains('sgl')) h = h.previousElementSibling;
+        return avisoPlan(b.textContent.trim(), h && h.classList.contains('sgl-bloq') ? h.dataset.sec : ''); }
+      if (b && !puede(b.dataset.go, 'ver')) { e.stopPropagation(); e.preventDefault(); return; } if (b) cerrarAdmin(); }, true);
   }
 
   /* ---------- Maestro de autorizaciones (solo administrador CORE) ---------- */

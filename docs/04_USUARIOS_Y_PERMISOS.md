@@ -40,7 +40,8 @@ Crear usuarios usa la Edge Function `usuarios` (no permite crear `admin_core`; e
 | Archivos adjuntos | Servidor, por grupo; **no** por empresa (pendiente) |
 
 El límite de módulos del Gerente se aplica en el servidor solo después de correr `supabase/003_modulos_gerente.sql`, y el de módulos del cliente después de `supabase/004_modulos_cliente.sql`; antes de eso solo se oculta el menú. Orden si se reinstala: 001 → 002 → 003 → 004.
-El administrador en vista CORE ve todos los módulos; con "Ver como cliente" ve solo los contratados.
+El administrador en vista CORE ve todos los módulos; con "Ver como cliente" ve lo mismo que el Gerente.
+Módulos no contratados: el Gerente (y el admin en "Ver como cliente") los ve en el menú con candado; si toda una sección está fuera del plan, junto al título aparece "Contratar plan". Ambos abren WhatsApp de CORE (`WSP_PLANES` en `app/supa.js`) con un mensaje que nombra el módulo y el cliente. Colaborador y Equipo CORE no ven los módulos no contratados.
 El servidor filtra por colección de datos, no por pantalla: quien tiene Tributos o Contabilidad puede leer los comprobantes (`comp`) aunque no tenga Ventas ni Compras en el menú (ver `modulo_coleccion`).
 
 ## Estado de usuarios (13/11/2026)
