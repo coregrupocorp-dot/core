@@ -20,6 +20,8 @@ Plataforma → menú **Administración CORE**:
   - **Usuarios con acceso** a cada empresa y botón **+ Usuario** (abre "Nuevo usuario" con ese cliente y esa empresa ya marcados).
 - **Nuevo usuario** permite crear varias personas a la vez (por ejemplo 3 para la misma empresa) con el mismo rol, empresas y módulos. Con "Contraseña temporal" se genera una distinta por persona; para varias personas conviene ese modo porque el plan gratuito de Supabase envía pocos correos por hora.
 - **Cambiar contraseña** (en la ficha de cualquier usuario existente): el administrador escribe o genera la nueva contraseña, la guarda y se la entrega a la persona. La anterior deja de funcionar. Usa la función `usuarios` con `accion: "clave"`.
+- **Cambiar correo** (campo Correo de la ficha + Guardar cambios): cambia el correo con el que entra y el de la lista (`accion: "correo"`).
+- **Eliminar usuario** (al final de la ficha, pide confirmación): borra la cuenta y, en cascada, su perfil, clientes y permisos (`accion: "eliminar"`). No se puede eliminar a uno mismo ni a un Administrador CORE (esos solo desde Supabase). Para bloquear sin borrar: desmarcar "Usuario activo".
 - **Importar datos** y **Conexión SUNAT** (ver 05 y 06).
 
 Crear usuarios usa la Edge Function `usuarios` (no permite crear `admin_core`; esos solo desde SQL).

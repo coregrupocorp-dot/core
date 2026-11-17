@@ -137,6 +137,9 @@
   #usr .ua-prm{padding:4px 0;font-size:18px;line-height:1;color:var(--mut,#59617f)}#usr #ua_ps.una .ua-prm{visibility:hidden}
   @media (max-width:560px){#usr .ua-p,#usr #ua_ps.con-clave .ua-p{grid-template-columns:1fr 32px}#usr .ua-p input{grid-column:1}}
   #usr .ua-mt tr.nc{display:none}
+  #usr .ua-del{border-top:1px solid var(--line,#dfe4ef);padding-top:16px}
+  #usr button.ua-peligro,#usr button.ua-peligro:hover{background:var(--bad,#b42318);border-color:var(--bad,#b42318);color:#fff}
+  #usr #ua_del{color:var(--bad,#b42318);border-color:var(--bad,#b42318)}#usr #ua_del[hidden]{display:none}
   /* ----- Clientes y empresas ----- */
   #usr .ce{border:1px solid var(--line,#dfe4ef);border-radius:12px;padding:14px 16px;margin-top:14px}
   #usr .ce h3{font-size:16px;margin:0 0 3px}
@@ -584,7 +587,8 @@
             <div id="ua_ps">${persona()}</div>
             <button type="button" id="ua_padd" style="margin-top:8px">+ Agregar otra persona</button>
           </section>` : `<section class="ua-sec"><h3>Datos de la persona</h3>
-            <div class="ua-grid"><div><label class="ua-l" for="ua_n">Nombre</label><input id="ua_n" type="text" value="${esc(p.nombre)}" placeholder="Nombre y apellido" autocomplete="off"></div></div>
+            <div class="ua-grid"><div><label class="ua-l" for="ua_em">Correo (con el que entra)</label><input id="ua_em" type="email" value="${esc(p.email)}" autocomplete="off"></div>
+              <div><label class="ua-l" for="ua_n">Nombre</label><input id="ua_n" type="text" value="${esc(p.nombre)}" placeholder="Nombre y apellido" autocomplete="off"></div></div>
             <label class="ua-chk"><input type="checkbox" id="ua_act"${p.activo ? ' checked' : ''}${yo ? ' disabled' : ''}> Usuario activo <span class="note">${yo ? '(no puedes desactivar tu propio usuario)' : '(si lo desmarcas, no podrá entrar)'}</span></label>
           </section>
           <section class="ua-sec"><h3>Contraseña</h3>
@@ -609,6 +613,13 @@
           ${nuevo ? `<section class="ua-sec"><h3>Cómo entrará</h3>
             <div class="ua-roles">${tarjeta('ua_modo', 'invitar', true, 'Invitación por correo', 'Le llega un enlace y crea su propia contraseña. El plan gratuito de Supabase envía pocos correos por hora: para varias personas conviene la contraseña temporal.')}${tarjeta('ua_modo', 'clave', false, 'Contraseña temporal', 'Se genera una contraseña para cada persona (puedes cambiarla arriba) y se la entregas por un canal seguro.')}</div>
           </section>` : ''}`}
+          ${!nuevo && !yo && !esAdm ? `<section class="ua-sec ua-del"><h3>Eliminar usuario</h3>
+            <p class="note" style="margin:0 0 8px">Borra la cuenta: ya no podrá entrar y se quitan sus clientes y permisos. No se puede deshacer. Si solo quieres bloquearlo por un tiempo, desmarca "Usuario activo".</p>
+            <button type="button" id="ua_del">Eliminar usuario</button>
+            <div class="ua-info warn" id="ua_delc" hidden>¿Eliminar a <b>${esc(p.nombre || p.email)}</b> (${esc(p.email)})? Esta acción no se puede deshacer.
+              <div class="ua-quick" style="margin:8px 0 0"><button type="button" class="ua-peligro" id="ua_delok">Sí, eliminar</button><button type="button" id="ua_delno">Cancelar</button></div>
+              <div id="ua_delmsg" class="ua-err"></div></div>
+          </section>` : ''}
         </div>
         <footer><span class="ua-err" id="ua_err" role="alert"></span><button class="pri" id="ua_s">${nuevo ? 'Crear usuario' : 'Guardar cambios'}</button><button id="ua_c">Cancelar</button></footer></aside>`;
       el.appendChild(w);
@@ -690,6 +701,27 @@ Correo: ${p.email}
 Contraseña: ${clave}`); e.target.textContent = 'Copiado ✓'; } catch (_) { e.target.textContent = 'No se pudo copiar: selecciónalos a mano'; } };
         };
       }
+      const fn = async body => {   // llama a la función "usuarios" y devuelve el texto del error ('' si salió bien)
+        const { data, error } = await sb.functions.invoke('usuarios', { body });
+        let t = data && data.error || '';
+        if (error) {
+          t = error.message || ''; try { const j = await error.context.json(); if (j && j.error) t = j.error; } catch (_) {}
+          if (/Failed to send|not found|404|FunctionsFetchError|FunctionsRelayError/i.test(t + (error.name || ''))) t = 'no responde la función "usuarios" en Supabase (Edge Functions).';
+        }
+        if (/correo no es válido/i.test(t)) t = 'la función "usuarios" en Supabase es la versión anterior: hay que volver a desplegarla con el código nuevo.';
+        return { t, data };
+      };
+      const del = q('#ua_del');
+      if (del) {
+        del.onclick = () => { q('#ua_delc').hidden = false; del.hidden = true; };
+        q('#ua_delno').onclick = () => { q('#ua_delc').hidden = true; del.hidden = false; };
+        q('#ua_delok').onclick = async () => {
+          const b = q('#ua_delok'); b.disabled = true; b.textContent = 'Eliminando…';
+          const { t } = await fn({ accion: 'eliminar', usuario_id: p.id });
+          if (t) { b.disabled = false; b.textContent = 'Sí, eliminar'; q('#ua_delmsg').textContent = 'No se pudo eliminar: ' + t; return; }
+          w.remove(); aviso('Usuario eliminado.'); abrirAdmin('usr');
+        };
+      }
       sync(); setTimeout(() => { const f = q('[data-pe=email]') || q('#ua_n'); if (f) f.focus(); }, 60);
 
       const leerAcceso = () => qa('.ua-cli').filter(c => c.querySelector('[data-g]').checked).map(c => { const alg = c.classList.contains('alg'); return { grupo: c.dataset.cli, alg, empresas: alg ? [...c.querySelectorAll('[data-e]:checked')].map(i => i.dataset.e) : null }; });
@@ -703,7 +735,10 @@ Contraseña: ${clave}`); e.target.textContent = 'Copiado ✓'; } catch (_) { e.t
         const btn = q('#ua_s'), rol = rolSel(), acc = esAdm ? [] : leerAcceso(), modo = nuevo ? q('[name=ua_modo]:checked').value : '';
         const gente = nuevo
           ? qa('.ua-p').map(f => ({ email: f.querySelector('[data-pe=email]').value.trim().toLowerCase(), nombre: f.querySelector('[data-pe=nombre]').value.trim(), clave: modo === 'clave' ? f.querySelector('[data-pe=clave]').value : '' }))
-          : [{ email: p.email, nombre: q('#ua_n').value.trim(), clave: '' }];
+          : [{ email: q('#ua_em').value.trim().toLowerCase(), nombre: q('#ua_n').value.trim(), clave: '' }];
+        const cambiaCorreo = !nuevo && gente[0].email !== (p.email || '').toLowerCase();
+        if (cambiaCorreo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(gente[0].email)) return err('Escribe un correo válido.');
+        if (cambiaCorreo && perfiles.some(y => y.id !== p.id && (y.email || '').toLowerCase() === gente[0].email)) return err('Ese correo ya lo usa otro usuario.');
         const varias = gente.length > 1, de = (x, i) => varias ? ` (persona ${i + 1}${x.email ? ': ' + x.email : ''})` : '';
         for (const [i, x] of gente.entries()) {
           if (nuevo && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.email)) return err('Escribe un correo válido' + de(x, i) + '.');
@@ -721,6 +756,12 @@ Contraseña: ${clave}`); e.target.textContent = 'Copiado ✓'; } catch (_) { e.t
         }
         const rotulo = btn.textContent; btn.disabled = true; err('');
         const fallo = t => { btn.disabled = false; btn.textContent = rotulo; err(t); };
+        if (cambiaCorreo) {
+          btn.textContent = 'Cambiando correo…';
+          const { t } = await fn({ accion: 'correo', usuario_id: p.id, email: gente[0].email });
+          if (t) return fallo('No se pudo cambiar el correo: ' + t);
+          refrescar = true;
+        }
         const hechos = [], fallas = [];
         for (const [i, x] of gente.entries()) {
           btn.textContent = nuevo ? (varias ? `Creando ${i + 1} de ${gente.length}…` : 'Creando…') : 'Guardando…';

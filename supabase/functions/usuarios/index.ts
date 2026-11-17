@@ -1,4 +1,4 @@
-// CORE · Función "usuarios": crea o invita usuarios desde la plataforma y cambia la contraseña de un usuario (accion "clave").
+// CORE · Función "usuarios": crea o invita usuarios desde la plataforma y administra usuarios existentes: contraseña (accion "clave"), correo ("correo") y eliminar ("eliminar").
 // Corre en el servidor de Supabase: la llave secreta nunca llega al navegador.
 // Solo responde si quien la llama es Administrador CORE.
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -40,6 +40,32 @@ Deno.serve(async (req) => {
       const { error } = await adm.auth.admin.updateUserById(uid, { password: clave, email_confirm: true });
       if (error) return json({ error: /weak|short|password/i.test(error.message) ? 'Supabase rechazó la contraseña por débil: usa una más larga o genera otra.' : error.message }, 400);
       return json({ ok: true, email: actual.user.email });
+    }
+
+    // Cambiar el correo con el que entra un usuario (también se actualiza en su perfil).
+    if (b.accion === 'correo') {
+      const uid = String(b.usuario_id || ''), nuevo = String(b.email || '').trim().toLowerCase();
+      if (!/^[0-9a-f-]{36}$/i.test(uid)) return json({ error: 'Usuario no válido.' }, 400);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuevo)) return json({ error: 'El correo nuevo no es válido.' }, 400);
+      const { data: otro } = await adm.from('perfiles').select('id').ilike('email', nuevo).neq('id', uid).limit(1);
+      if (otro?.length) return json({ error: 'Ese correo ya lo usa otro usuario.' }, 400);
+      const { error } = await adm.auth.admin.updateUserById(uid, { email: nuevo, email_confirm: true });
+      if (error) return json({ error: /already|registered|exists/i.test(error.message) ? 'Ese correo ya lo usa otro usuario.' : error.message }, 400);
+      const { error: eP } = await adm.from('perfiles').update({ email: nuevo }).eq('id', uid);
+      if (eP) return json({ ok: true, aviso: 'El correo de acceso cambió, pero no se pudo actualizar en la lista: ' + eP.message });
+      return json({ ok: true, email: nuevo });
+    }
+
+    // Eliminar un usuario: se borra su cuenta y, en cascada, su perfil, clientes y permisos. No se puede deshacer.
+    if (b.accion === 'eliminar') {
+      const uid = String(b.usuario_id || '');
+      if (!/^[0-9a-f-]{36}$/i.test(uid)) return json({ error: 'Usuario no válido.' }, 400);
+      if (uid === u.user.id) return json({ error: 'No puedes eliminar tu propio usuario.' }, 400);
+      const { data: pf } = await adm.from('perfiles').select('rol').eq('id', uid).maybeSingle();
+      if (pf?.rol === 'admin_core') return json({ error: 'Los administradores CORE solo se eliminan desde Supabase.' }, 400);
+      const { error } = await adm.auth.admin.deleteUser(uid);
+      if (error) return json({ error: error.message }, 400);
+      return json({ ok: true });
     }
 
     const email = String(b.email || '').trim().toLowerCase();
