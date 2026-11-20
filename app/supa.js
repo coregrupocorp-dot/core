@@ -394,8 +394,9 @@
     return que === 'ver' ? (p.ver || p.editar) : !!p[que];
   }
   // Módulos que el cliente no tiene en su plan: al Gerente (y al administrador en "Ver como cliente") se le muestran con candado
-  // y un botón "Contratar plan" que abre WhatsApp de CORE. A los demás roles simplemente no les aparecen.
-  const WSP_PLANES = '51961783820';
+  // (si toda la sección está fuera del plan, solo se ve el título con candado; al tocarlo se explica cómo activarla por WhatsApp).
+  // A los demás roles simplemente no les aparecen.
+  const WSP_PLANES = '51974402511';
   function bloqueado(m) {
     const r = rolEf();
     if (S.como && !S.como.enCliente) return false;
@@ -405,22 +406,34 @@
   }
   const linkPlan = que => { const e = empActual(), g = e && e !== 'G' && S.empNom[e] ? S.empNom[e] : (S.grupos.find(x => x.id === S.grupo) || {}).nombre || S.grupo;
     return `https://wa.me/${WSP_PLANES}?text=${encodeURIComponent(`Hola, quiero contratar ${que} en CORE para ${g}.`)}`; };
+  // Plan de ruta: ¿el área (Finanzas, Legal, Operaciones) está contratada para la empresa que se mira?
+  // El equipo CORE (fuera de "Ver como cliente") siempre ve el detalle.
+  const MODS_AREA = { Finanzas: ['tesoreria', 'flujo', 'prestamos', 'tributos', 'sunat', 'contabilidad'], Legal: ['legal'], Operaciones: ['inventario', 'costos', 'activos', 'flota'] };
+  window.coreAreaContratada = area => {
+    try {
+      const r = rolEf();
+      if ((r === 'admin_core' || r === 'equipo_core') && !S.vistaCliente) return true;
+      const plan = planActual(); if (!plan) return true;
+      return (MODS_AREA[area] || []).some(m => plan.includes(m));
+    } catch (_) { return true; }
+  };
   const LOCK = '<svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>';
+  const WA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
   function avisoPlan(nombre, seccion) {
     const que = seccion ? `el módulo de ${seccion}` : `el módulo ${nombre}`;
+    const linea = seccion === 'Ventas' ? 'El módulo de Ventas está bloqueado por Operaciones.' : `El módulo de ${seccion || nombre} está bloqueado.`;
     let m = document.getElementById('planM'); if (m) m.remove();
     m = document.createElement('div'); m.id = 'planM';
-    m.innerHTML = `<div class="pm-bx" role="dialog" aria-modal="true" aria-labelledby="pm_t"><div class="pm-ic">${LOCK}</div>
-      <h2 id="pm_t">${esc(nombre)} no está incluido en tu plan</h2>
-      <p>Con ${esc(que)} tendrás ${seccion === 'Operaciones' ? 'el control de inventario y mermas, costos y presupuestos, activos fijos y flota' : 'esta información integrada con el resto de tu empresa'} dentro de CORE. Escríbenos y te ayudamos a activarlo.</p>
-      <a class="pm-go" href="${linkPlan(que)}" target="_blank" rel="noopener">Contratar plan por WhatsApp</a>
-      <button type="button" class="pm-x">Ahora no</button></div>`;
+    m.innerHTML = `<div class="pm-bx" role="dialog" aria-modal="true" aria-labelledby="pm_t"><button type="button" class="pm-x" aria-label="Cerrar">×</button><div class="pm-ic">${LOCK}</div>
+      <h2 id="pm_t">OPTIMIZA TU PLAN</h2><p>${esc(linea)}</p>
+      <a class="pm-go" href="${linkPlan(que)}" target="_blank" rel="noopener">${WA_SVG}Obtener más información</a></div>`;
     document.body.appendChild(m);
     const cerrar = () => m.remove();
     m.onclick = e => { if (e.target === m || e.target.closest('.pm-x')) cerrar(); };
     m.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
     m.querySelector('.pm-go').focus();
   }
+  window.coreAvisoPlan = avisoPlan; window.coreLinkPlan = linkPlan; window.coreWaSvg = WA_SVG;
   const vistaActual = () => { try { return (typeof st !== 'undefined' && st.view) || (location.hash || '#inicio').slice(1).split(':')[0]; } catch (_) { return 'inicio'; } }; // eslint-disable-line no-undef
 
   function permisosUI() {
@@ -434,7 +447,9 @@
       body.solo-lectura #newBtn,body.solo-lectura #dwS,body.solo-lectura #dwDel{display:none!important}
       #side .nv.bloq{opacity:.55}#side .nv.bloq:hover{opacity:.8}
       #side .nv .lk{width:14px;height:14px;margin-left:auto;flex:none;stroke:currentColor;fill:none;stroke-width:2}
-      #side .sgl.sgl-bloq{opacity:1;display:flex;align-items:center;justify-content:space-between;gap:6px}#side .sgl-bloq>span{opacity:.6}
+      #side .sgl.sgl-bloq{opacity:1;display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;border-radius:8px}#side .sgl-bloq>span{opacity:.6}
+      #side .sgl-bloq:hover>span,#side .sgl-bloq:focus-visible>span{opacity:.9}#side .sgl-bloq .lk{width:13px;height:13px;flex:none;stroke:currentColor;fill:none;stroke-width:2;opacity:.75}
+      #side .nv.oculto{display:none!important}
       #side .sgl-plan{display:inline-flex;align-items:center;gap:5px;text-transform:none;letter-spacing:0;font-size:11px;font-weight:600;color:#fff;background:#16a34a;border-radius:999px;padding:2px 9px 2px 7px;text-decoration:none;white-space:nowrap}
       #side .sgl-plan:hover{background:#15803d}#side .sgl-plan i{width:7px;height:7px;border-radius:50%;background:#fde047;box-shadow:0 0 0 0 rgba(253,224,71,.7);animation:planPulso 1.8s infinite}
       @keyframes planPulso{70%{box-shadow:0 0 0 6px rgba(253,224,71,0)}100%{box-shadow:0 0 0 0 rgba(253,224,71,0)}}
@@ -444,9 +459,11 @@
       #planM .pm-bx{background:var(--surface,#fff);color:var(--ink,#0e1433);border-radius:16px;max-width:420px;width:100%;padding:26px 24px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35)}
       #planM .pm-ic{width:52px;height:52px;margin:0 auto 12px;border-radius:50%;background:var(--warn-soft,#fff1d6);color:var(--warn,#9a5b00);display:flex;align-items:center;justify-content:center}
       #planM .pm-ic svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
-      #planM h2{font-size:18px;margin:0 0 8px}#planM p{font-size:14px;line-height:1.5;color:var(--mut,#59617f);margin:0 0 18px}
-      #planM .pm-go{display:block;background:#16a34a;color:#fff;border-radius:10px;padding:11px;font-weight:600;text-decoration:none}#planM .pm-go:hover{background:#15803d}
-      #planM .pm-x{margin-top:8px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line,#dfe4ef);background:none;color:inherit;cursor:pointer}`;
+      #planM .pm-bx{position:relative;max-width:360px}
+      #planM h2{font-size:18px;letter-spacing:.05em;margin:0 0 6px}#planM p{font-size:14px;line-height:1.5;color:var(--mut,#59617f);margin:0 0 18px}
+      #planM .pm-go{display:flex;align-items:center;justify-content:center;gap:8px;background:#25D366;color:#fff;border-radius:10px;padding:11px;font-weight:600;text-decoration:none}#planM .pm-go:hover{background:#1ebe5b}
+      #planM .pm-go svg{width:18px;height:18px;fill:currentColor}
+      #planM .pm-x{position:absolute;top:8px;right:10px;width:32px;height:32px;border:0;background:none;color:var(--mut,#59617f);font-size:22px;line-height:1;cursor:pointer;border-radius:8px}#planM .pm-x:hover{background:var(--line,#eef1f6)}`;
     document.head.appendChild(css2);
     try { if (localStorage.getItem('core.menu') === 'min') document.body.classList.add('side-min'); } catch (_) {}
     let ocupado = false;
@@ -459,7 +476,8 @@
         document.querySelectorAll('#side .sgl').forEach(g => { if (g.closest('#admG') || g.classList.contains('sgl-bloq')) return;
           const its = []; let n = g.nextElementSibling; while (n && !n.classList.contains('sgl')) { if (n.dataset && n.dataset.go) its.push(n); n = n.nextElementSibling; }
           if (its.length && its.every(b => b.classList.contains('bloq'))) { const s = g.textContent.trim(); g.classList.add('sgl-bloq'); g.dataset.sec = s;
-            g.innerHTML = `<span>${esc(s)}</span><a class="sgl-plan" href="${linkPlan('el módulo de ' + s)}" target="_blank" rel="noopener" title="Escríbenos por WhatsApp para activar ${esc(s)}"><i></i>Contratar plan</a>`; } });
+            g.setAttribute('role', 'button'); g.tabIndex = 0; g.title = `${s}: no incluido en tu plan`; g.setAttribute('aria-label', `${s}, no incluido en tu plan`);
+            g.innerHTML = `<span>${esc(s)}</span>${LOCK}`; its.forEach(b => b.classList.add('oculto')); } });
         document.querySelectorAll('#side .sgl').forEach(g => { if (g.closest('#admG')) return; let n = g.nextElementSibling; let hay = false; while (n && !n.classList.contains('sgl')) { if (n.dataset && n.dataset.go) hay = true; n = n.nextElementSibling; } if (!hay) g.remove(); });
         const side = document.getElementById('side');
         if (side && !document.getElementById('sideFt')) {
@@ -490,6 +508,9 @@
     };
     new MutationObserver(aplicar).observe(document.body, { childList: true, subtree: true });
     aplicar();
+    const abrirSec = g => avisoPlan(g.dataset.sec, g.dataset.sec);
+    document.addEventListener('keydown', e => { const g = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('#side .sgl-bloq'); if (g) { e.preventDefault(); abrirSec(g); } });
+    document.addEventListener('click', e => { const g = e.target.closest && e.target.closest('#side .sgl-bloq'); if (g) { e.preventDefault(); return abrirSec(g); } }, true);
     document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-go]');
       if (b && bloqueado(b.dataset.go)) { e.stopPropagation(); e.preventDefault(); let h = b.previousElementSibling; while (h && !h.classList.contains('sgl')) h = h.previousElementSibling;
         return avisoPlan(b.textContent.trim(), h && h.classList.contains('sgl-bloq') ? h.dataset.sec : ''); }
@@ -1031,9 +1052,10 @@ Contraseña: ${clave}`); e.target.textContent = 'Copiado ✓'; } catch (_) { e.t
   /* Plan de ruta, solicitudes y diagnóstico propios del cliente (colección "base") */
   async function aplicarBase() {
     try {
-      const { data } = await sb.from('registros').select('data').eq('grupo_id', S.grupo).eq('coleccion', 'base').eq('id', 'plan').maybeSingle();
+      // Solo llegan las áreas contratadas (función base_plan en Supabase); el plan completo no se puede leer directo.
+      const { data } = await sb.rpc('base_plan', { p_grupo: S.grupo });
       // eslint-disable-next-line no-undef
-      if (data && data.data && typeof BASE !== 'undefined') { const b = { ...data.data }; delete b.id; Object.assign(BASE, b); }
+      if (data && typeof data === 'object' && typeof BASE !== 'undefined') { const b = { ...data }; delete b.id; Object.assign(BASE, b); }
     } catch (_) {}
   }
 

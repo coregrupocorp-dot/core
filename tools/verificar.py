@@ -12,6 +12,9 @@ for p in [x for d in ('app', 'ingesta', 'supabase', 'tools') for x in pathlib.Pa
         if ruc_ok(r): malo.append(f'{p}: RUC {r[:4]}…')
     for pat in (r'sb_secret_[A-Za-z0-9_-]{10,}', r'service_role["\']?\s*[:=]\s*["\']ey', r'eyJhbGciOi[A-Za-z0-9_-]{20,}'):
         if re.search(pat, t): malo.append(f'{p}: posible secreto ({pat[:12]}…)')
+# La metodología CORE (plan de ruta) vive en Supabase, nunca en el código público.
+idx = pathlib.Path('app/index.html').read_text(errors='ignore')
+if re.search(r'"(acts|docs|fases|kpis)"\s*:\s*\[\s*\{', idx): malo.append('app/index.html: la metodología CORE está escrita en la página (debe venir de Supabase)')
 if malo:
     print('No se publica. Revisar:'); print('\n'.join(malo)); sys.exit(1)
 print('Sin datos de clientes ni secretos en el código.')
