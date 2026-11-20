@@ -8,7 +8,7 @@ CONFIG (vive en el Drive del cliente, nunca en el repositorio):
    "grupo_patrones": [{"patron": "REGEX", "empresa": "C"}], "proveedores_patrones": ["REGEX"]}
 """
 import argparse, collections, datetime, json, os, re, sys
-from . import sire, pdt, bancos
+from . import sire, pdt, bancos, buzon
 from .clasificar import clasificar, internas
 
 def main():
@@ -16,6 +16,7 @@ def main():
     o = a.parse_args(); cfg = json.load(open(o.config, encoding='utf-8'))
     EMP = cfg['empresas']; G = set(EMP); hasta = cfg.get('cargado_hasta', {})
     comps, movs, pdts, avisos, hechos = {}, [], {}, [], []
+    sunat = []   # documentos del buzón SUNAT subidos al Drive
     for ruc in sorted(os.listdir(o.entrada)):
         d = os.path.join(o.entrada, ruc)
         if not os.path.isdir(d): continue
@@ -43,6 +44,9 @@ def main():
                     if rf and rf != ruc: avisos.append(f'⚠️ {nombre}: PDT del RUC {rf} en la carpeta de {ruc}. No se cargó.'); continue
                     if 'constancia' in low and (emp, per) in pdts: continue
                     pdts[(emp, per)] = pdt.leer(ruta); hechos.append(f'{nombre} → PDT 621 {per} ({emp})'); continue
+                doc = buzon.leer(ruta)
+                if doc:
+                    sunat.append(doc); hechos.append(f"{nombre} → documento SUNAT ({doc['clase']}{' ' + str(doc.get('numero')) if doc.get('numero') else ''})"); continue
                 b = bancos.detectar(ruta)
                 if b:
                     banco, t = b; dig = re.sub(r'\D', '', t)
@@ -85,7 +89,11 @@ def main():
         # Casilla 102 = descuentos concedidos y devoluciones: el SIRE ya los trae restados (notas de crédito).
         if r['pdt'] and V and min(abs((r['ventas'] or 0) - r['pdt']['v100']), abs((r['ventas'] or 0) - (r['pdt']['v100'] - abs(r['pdt'].get('v102') or 0)))) > 5:
             avisos.append(f'⚠️ {emp} {ym}: ventas del SIRE S/ {r["ventas"]:,.2f} ≠ casilla 100 del PDT S/ {r["pdt"]["v100"]:,.0f} (menos casilla 102: S/ {r["pdt"]["v100"] - abs(r["pdt"].get("v102") or 0):,.0f}).')
+    mul, fis, av = buzon.consolidar(sunat, {r: v['emp'] for r, v in EMP.items()})
+    avisos += av
     reg = {}
+    if mul: reg['multas'] = mul
+    if fis: reg['fisca'] = fis
     if comps: reg['comp'] = list(comps.values())
     if movs: reg['movs'] = movs
     if res: reg['resumen'] = list(res.values())
