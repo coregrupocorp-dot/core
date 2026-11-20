@@ -447,8 +447,9 @@
       body.solo-lectura #newBtn,body.solo-lectura #dwS,body.solo-lectura #dwDel{display:none!important}
       #side .nv.bloq{opacity:.55}#side .nv.bloq:hover{opacity:.8}
       #side .nv .lk{width:14px;height:14px;margin-left:auto;flex:none;stroke:currentColor;fill:none;stroke-width:2}
-      #side .sgl.sgl-bloq{opacity:1;display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;border-radius:8px}#side .sgl-bloq>span{opacity:.6}
-      #side .sgl-bloq:hover>span,#side .sgl-bloq:focus-visible>span{opacity:.9}#side .sgl-bloq .lk{width:13px;height:13px;flex:none;stroke:currentColor;fill:none;stroke-width:2;opacity:.75}
+      #side .sgl.sgl-bloq{opacity:1;display:flex;align-items:center;justify-content:space-between;gap:6px;cursor:pointer;border-radius:8px}#side .sgl-bloq>span{opacity:.6;letter-spacing:.04em;min-width:0;white-space:nowrap}
+      #side .sgl-bloq:hover>span,#side .sgl-bloq:focus-visible>span{opacity:.9}#side .sgl-tag{display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding:2px 7px 2px 5px;border-radius:999px;background:#7dd3fc;color:#082f49;font-size:10px;flex:none;font-weight:700;letter-spacing:0;text-transform:none;white-space:nowrap}
+      #side .sgl-bloq:hover .sgl-tag,#side .sgl-bloq:focus-visible .sgl-tag{background:#bae6fd}#side .sgl-tag .lk{width:11px;height:11px;flex:none;stroke:currentColor;fill:none;stroke-width:2.4}
       #side .nv.oculto{display:none!important}
       #side .sgl-plan{display:inline-flex;align-items:center;gap:5px;text-transform:none;letter-spacing:0;font-size:11px;font-weight:600;color:#fff;background:#16a34a;border-radius:999px;padding:2px 9px 2px 7px;text-decoration:none;white-space:nowrap}
       #side .sgl-plan:hover{background:#15803d}#side .sgl-plan i{width:7px;height:7px;border-radius:50%;background:#fde047;box-shadow:0 0 0 0 rgba(253,224,71,.7);animation:planPulso 1.8s infinite}
@@ -477,7 +478,7 @@
           const its = []; let n = g.nextElementSibling; while (n && !n.classList.contains('sgl')) { if (n.dataset && n.dataset.go) its.push(n); n = n.nextElementSibling; }
           if (its.length && its.every(b => b.classList.contains('bloq'))) { const s = g.textContent.trim(); g.classList.add('sgl-bloq'); g.dataset.sec = s;
             g.setAttribute('role', 'button'); g.tabIndex = 0; g.title = `${s}: no incluido en tu plan`; g.setAttribute('aria-label', `${s}, no incluido en tu plan`);
-            g.innerHTML = `<span>${esc(s)}</span>${LOCK}`; its.forEach(b => b.classList.add('oculto')); } });
+            g.innerHTML = `<span>${esc(s)}</span><b class="sgl-tag">${LOCK}Optimiza tu plan</b>`; its.forEach(b => b.classList.add('oculto')); } });
         document.querySelectorAll('#side .sgl').forEach(g => { if (g.closest('#admG')) return; let n = g.nextElementSibling; let hay = false; while (n && !n.classList.contains('sgl')) { if (n.dataset && n.dataset.go) hay = true; n = n.nextElementSibling; } if (!hay) g.remove(); });
         const side = document.getElementById('side');
         if (side && !document.getElementById('sideFt')) {
