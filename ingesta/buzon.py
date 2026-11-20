@@ -82,9 +82,13 @@ def leer(ruta):
         pl = re.search(r'PLAZO DE (?:[A-Z]+ )?\(?(\d+)\)? D[ÍI]AS H[ÁA]BILES', T)
         inf = re.search(r'INFRACCI[ÓO]N:\s*(.+?)(?:\.|\n\s*\n|,\s*DURANTE)', T, re.S)
         per = re.search(r'PER[IÍ]ODO(?: TRIBUTARIO)?\s*:\s*(\d{4})\s*-\s*(\d\d)', T)
+        trib = re.search(r'TRIBUTO ASOCIADO\s*:\s*(\d{4})\s+([A-Z][A-Z .]{1,30}?)\s*(?:\n|$)', T)
+        frm = re.search(r'FORMULARIO\s*:\s*(\d{3,4})\s+([^\n]{3,60})', T)
         return {**base, 'clase': 'RM', 'numero': _num(m.group(1)), 'monto': _monto(tot.group(1)) if tot else None,
                 'plazo': int(pl.group(1)) if pl else 20, 'periodo': f'{per.group(1)}-{per.group(2)}' if per else '',
-                'causa': ' '.join(inf.group(1).split())[:160].capitalize() if inf else ''}
+                'causa': ((f"{trib.group(2).strip()} (tributo {trib.group(1)}"
+                           + (f", formulario {frm.group(1)} {' '.join(frm.group(2).split()).title()}" if frm else '') + '). ') if trib else '')
+                         + (' '.join(inf.group(1).split())[:160].capitalize() if inf else '')}
     m = re.search(r'RESOLUCI[ÓO]N DE EJECUCI[ÓO]N COACTIVA\s+N[°º]?\s*([\d-]{13,17})', T)
     if m:
         tot = re.search(r'TOTAL DEUDA EXIGIBLE:\s*S/\s*([\d,.]+)', T)
