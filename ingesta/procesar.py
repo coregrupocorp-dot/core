@@ -23,16 +23,19 @@ def main():
         emp, pref = EMP[ruc]['emp'], EMP[ruc].get('prefijo', 'f-' + EMP[ruc]['emp'].lower() + '-')
         for nombre in sorted(os.listdir(d)):
             ruta = os.path.join(d, nombre); low = nombre.lower()
-            s = sire.detectar(ruta) if low.endswith(('.txt', '.xlsx')) else None
-            if s:
-                lado, rf, per = s
-                if rf and rf != ruc: avisos.append(f'⚠️ {nombre}: es del RUC {rf} pero está en la carpeta de {ruc}. No se cargó.'); continue
-                if ('venta' in low and lado == 'C') or ('compra' in low and lado == 'V'):
-                    avisos.append(f'⚠️ {nombre}: el nombre dice {"VENTAS" if lado == "C" else "COMPRAS"} pero el contenido es de {"COMPRAS" if lado == "C" else "VENTAS"}. Se cargó como {"compras" if lado == "C" else "ventas"}; falta el archivo correcto.')
-                if per and per <= hasta.get('comp:' + emp, ''): avisos.append(f'{nombre}: periodo {per} ya cargado, se omite.'); continue
-                cs = sire.comprobantes(ruta, emp, pref)
-                for c in cs: comps[c['id']] = c
-                hechos.append(f'{nombre} → {len(cs)} comprobantes de {"ventas" if lado == "V" else "compras"} {per} ({emp})'); continue
+            ps = sire.partes(ruta) if low.endswith(('.txt', '.xlsx')) else []
+            if ps:   # un Excel puede traer COMPRAS y VENTAS en hojas distintas: se procesa cada una
+                lados = {p[0] for p in ps}
+                for lado, rf, per, _ in ps:
+                    tipo = 'ventas' if lado == 'V' else 'compras'
+                    if rf and rf != ruc: avisos.append(f'⚠️ {nombre} ({tipo}): es del RUC {rf} pero está en la carpeta de {ruc}. No se cargó.'); continue
+                    if per and per <= hasta.get('comp:' + emp, ''): avisos.append(f'{nombre} ({tipo}): periodo {per} ya cargado, se omite.'); continue
+                    if len(lados) == 1 and (('venta' in low and lado == 'C') or ('compra' in low and lado == 'V')):
+                        avisos.append(f'⚠️ {nombre}: el nombre dice {"VENTAS" if lado == "C" else "COMPRAS"} pero el contenido es de {tipo.upper()}. Se cargó como {tipo}; falta el archivo correcto.')
+                    cs = sire.comprobantes(ruta, emp, pref, lado)
+                    for c in cs: comps[c['id']] = c
+                    hechos.append(f'{nombre} → {len(cs)} comprobantes de {tipo} {per} ({emp})')
+                continue
             if low.endswith('.pdf'):
                 p = pdt.detectar(ruta)
                 if p:
@@ -79,8 +82,9 @@ def main():
              'intra': round(sum(sg(c) * c['base'] for c in V if c['ruc'] in G), 2),
              'top': [[k, round(v, 2)] for k, v in sorted(top.items(), key=lambda x: -x[1])[:5]], 'pdt': pdts.get((emp, ym))}
         res[r['id']] = r
-        if r['pdt'] and V and abs((r['ventas'] or 0) - r['pdt']['v100']) > 5:
-            avisos.append(f'⚠️ {emp} {ym}: ventas del SIRE S/ {r["ventas"]:,.2f} ≠ casilla 100 del PDT S/ {r["pdt"]["v100"]:,.0f}.')
+        # Casilla 102 = descuentos concedidos y devoluciones: el SIRE ya los trae restados (notas de crédito).
+        if r['pdt'] and V and min(abs((r['ventas'] or 0) - r['pdt']['v100']), abs((r['ventas'] or 0) - (r['pdt']['v100'] - abs(r['pdt'].get('v102') or 0)))) > 5:
+            avisos.append(f'⚠️ {emp} {ym}: ventas del SIRE S/ {r["ventas"]:,.2f} ≠ casilla 100 del PDT S/ {r["pdt"]["v100"]:,.0f} (menos casilla 102: S/ {r["pdt"]["v100"] - abs(r["pdt"].get("v102") or 0):,.0f}).')
     reg = {}
     if comps: reg['comp'] = list(comps.values())
     if movs: reg['movs'] = movs
