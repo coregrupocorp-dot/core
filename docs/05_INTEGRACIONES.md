@@ -5,6 +5,7 @@
 | --- | --- | --- | --- |
 | `usuarios` | `supabase/functions/usuarios/index.ts` | Invita (correo) o crea con contraseña temporal; asigna rol, grupo y empresas. `accion` `clave` / `correo` / `eliminar`: el administrador cambia la contraseña o el correo de un usuario, o lo elimina | Verifica con `es_admin()`; nunca crea `admin_core`; usa la llave secreta del entorno |
 | `sire` | `supabase/functions/sire/index.ts` | `probar` (lista periodos), `exportar` (pide propuesta → ticket), `estado` (consulta ticket), `descargar` (zip en base64) | Solo admin; credenciales en Secrets; nunca devuelve token ni credenciales |
+| `diagnostico` | `supabase/functions/diagnostico/index.ts` | Landing pública del Diagnóstico CORE 360°: `ruc` (datos públicos de SUNAT vía Decolecta → ApisTED → apis.net.pe, con caché), `lead` (guarda prospecto con consentimiento), `subir` / `doc_ok` (documento privado en el bucket `diag-documentos`). Tablas en `008_diagnostico.sql` | La llaman visitantes sin sesión: "Verify JWT" debe estar **desactivado**. Límite por IP y por día; secrets `DECOLECTA_TOKEN`, `APISTED_API_TOKEN`, `DIAG_ORIGENES`, `DIAG_LIMITE_DIA` |
 
 Desplegar: Edge Functions → Deploy a new function → Via Editor → **escribir el nombre exacto antes de desplegar** (el editor propone uno al azar) → pegar el código → Deploy. "Verify JWT" activado. Para actualizar una función ya creada: abrirla → Code → reemplazar todo el código → Deploy.
 

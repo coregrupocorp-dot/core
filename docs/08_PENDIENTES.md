@@ -5,7 +5,7 @@ Prioridad: **Crítica** = bloquea el uso · **Alta** = importante · **Media** =
 ## 1. Para que los clientes entren (inmediato)
 | # | Pendiente | Prioridad | Detalle |
 | --- | --- | --- | --- |
-| 1.1 | Desplegar la Edge Function **`usuarios`** con ese nombre | Crítica | Se desplegó como "quick-task"; hay que borrarla y crearla de nuevo |
+| 1.1 | ~~Desplegar la Edge Function `usuarios` con ese nombre~~ | Hecho | Verificado el 24/11/2026 |
 | 1.2 | Quitar la **protección de Netlify** | Crítica | Project configuration → Access & security → Public. Hoy solo entran cuentas de Netlify |
 | 1.3 | Corregir el nombre de la administradora | Media | Su perfil tiene un correo como nombre |
 | 1.4 | Probar un usuario gerente limitado a 1 empresa | Crítica | Comprobar en incógnito que no vea las otras |
@@ -53,6 +53,13 @@ Prioridad: **Crítica** = bloquea el uso · **Alta** = importante · **Media** =
 | 5.8 | Datos de negocio en JSON sin esquema | Errores de tipeo en campos | Validación por colección al importar |
 | 5.9 | Columnas v1 (`areas`, `coleccion_area`, `puede_ver/puede_editar`) sin uso | Confusión | Retirar en un script 00N |
 | 5.10 | Respaldos | Pérdida de datos | Exportación periódica de `registros` a almacenamiento privado (sin pasar por GitHub) |
+
+## 5b. Seguridad de Supabase (24/11/2026)
+| # | Pendiente | Prioridad | Detalle |
+| --- | --- | --- | --- |
+| 5b.1 | Activar la protección contra contraseñas filtradas | Alta | Supabase → Authentication → Policies/Passwords → "Leaked password protection" |
+| 5b.2 | Landing del diagnóstico: "Verify JWT" de la función `diagnostico` está **activado** | Alta | Los visitantes sin sesión reciben error; `diag_ruc_cache` y `diag_leads` están vacías. Desactivarlo en Edge Functions → diagnostico → Settings |
+| 5b.3 | Alertas aceptadas | — | `acceso_ok` sin search_path (por rendimiento) y funciones de permisos llamables con sesión (las necesitan las políticas) |
 
 ## 6. Cumplimiento
 - Ley 29733 (datos personales): evaluar inscripción del banco de datos ante la Autoridad Nacional de Protección de Datos Personales, cláusula de tratamiento de datos en el contrato con clientes y registro de accesos.

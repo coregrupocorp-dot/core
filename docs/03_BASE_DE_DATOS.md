@@ -2,9 +2,9 @@
 
 Proyecto `core`, ref `goqbksyqxotvwvozweyi`, región sa-east-1. URL: `https://goqbksyqxotvwvozweyi.supabase.co`. La llave publicable (`sb_publishable_…`) está en `app/supa.js` y es pública por diseño. La llave **secreta** nunca sale de Supabase.
 
-## Scripts (correr en orden en SQL Editor; ambos se pueden repetir)
-1. `supabase/001_base.sql`
-2. `supabase/002_autorizaciones.sql`
+## Scripts (correr en orden en SQL Editor; todos se pueden repetir)
+`001_base` → `002_autorizaciones` → `003_modulos_gerente` → `004_modulos_cliente` → `005_orden_operaciones` → `006_planes_empresa` → `007_metodologia_privada` → `008_diagnostico` (tablas de la landing del diagnóstico) → `009_seguridad_funciones` (las funciones internas solo se llaman con sesión).
+Todos están aplicados en producción (verificado el 24/11/2026).
 
 Cambios futuros: crear `003_…sql`, `004_…sql` (nunca editar uno ya aplicado) y guardar la query con ese nombre en el SQL Editor.
 
