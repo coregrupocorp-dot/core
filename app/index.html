@@ -1014,7 +1014,8 @@ function drawAS(){const d=AS.d;const tD=sum(d.lineas,l=>+l.d||0),tH=sum(d.lineas
     try{await put('asientos',AS.id||uid(),{emp:d.emp,fecha:d.fecha,glosa:d.glosa,lineas:L.map(l=>({cta:l.cta,cc:l.cc||'',d:+l.d||0,h:+l.h||0}))});close();toast('Asiento guardado.');}catch(e){toast('No se pudo guardar: '+(e.message||e.code));}};}
 
 /* ---- contabilidad ---- */
-V.contabilidad=()=>{const T=tabs('contabilidad',[['er','Estado de resultados'],['ld','Libro diario'],['bc','Balance de comprobación'],['pc','Plan de cuentas'],['ci','Cierre del mes']]);let b='';const ym=st.ym;
+V.contabilidad=()=>{const T=tabs('contabilidad',[...(esCoreFin()?[['bj','Bandeja contable']]:[]),['er','Estado de resultados'],['ld','Libro diario'],['bc','Balance de comprobación'],['pc','Plan de cuentas'],['ci','Cierre del mes']]);let b='';const ym=st.ym;
+  if(T.cur==='bj')b=bandeja();
   if(T.cur==='er'){const r=eerr(ym);const L=[['Ventas netas',r.vt,1],['Costo de ventas',-r.cv],['Utilidad bruta',r.ub,1],['Gastos de personal',-r.per],['Servicios de terceros',-r.serv],['Tributos y otros gastos de gestión',-r.ges],['EBITDA',r.ebitda,1],['Otros ingresos',r.otr],['Depreciación',-r.dep],['Gastos financieros netos',-r.fin],['Resultado antes de impuestos',r.uai,1]];
     b=`<div class="card" style="max-width:720px"><div class="hd"><h3>Estado de resultados por naturaleza · ${ymL(ym)}</h3><span class="chip">${esc(r.src)}</span></div><div class="calc">${L.map(([n,v,t])=>`<div class="${t?'tot':''}">${n}</div><div class="${t?'tot':''}">${S(v)}${r.vt&&t?` <span class="note">(${P(v/r.vt)})</span>`:''}</div>`).join('')}</div></div>`;}
   if(T.cur==='ld'){const A=asientos(ym),of=st.q.ldo||'',mods=[...new Set(A.map(a=>a.mod))],R=A.filter(a=>!of||a.mod===of),tD=sum(R,a=>sum(a.l,l=>l[1])),tH=sum(R,a=>sum(a.l,l=>l[2]));
@@ -1427,6 +1428,45 @@ function expView(){const X=D.exped.filter(inE);const ab=X.filter(x=>EXP_ABIERTO.
    ${ce.length?`<details style="margin-top:18px"><summary><b>Cerrados (${ce.length})</b></summary>${ce.map(expCard).join('')}</details>`:''}`;}
 ACT.expPaso=id=>{const x=D.exped.find(e=>e.id===id);openForm('fisca',null,{exp:id,emp:x&&x.emp,entidad:x&&x.entidad||'SUNAT',estado:'Recibido',plazo:3});};
 ACT.expValor=id=>{const x=D.exped.find(e=>e.id===id);openForm('multas',null,{exp:id,emp:x&&x.emp,etapa:'Notificada'});};
+
+/* ===================== bandeja contable (solo Administrador CORE; datos del motor en Supabase) ===================== */
+const BJ={data:null,err:'',load:false,busy:'',grupo:''};
+function esCoreFin(){const X=window.CORE_SESION;return !!(X&&X.perfil&&X.perfil.rol==='admin_core'&&!X.como&&!X.vistaCliente&&window.CORE_SB);}
+async function bjLoad(){const X=window.CORE_SESION;if(!esCoreFin()||BJ.load)return;BJ.load=true;BJ.err='';
+  try{const {data,error}=await window.CORE_SB.rpc('bandeja_contable',{p_grupo:X.grupo});if(error)throw error;BJ.data=data;BJ.grupo=X.grupo;}catch(e){BJ.err=e.message||String(e);}
+  BJ.load=false;render();}
+const bjMes=(a,m)=>ymL(`${a}-${String(m).padStart(2,'0')}`);
+const bjN=n=>(+n||0).toLocaleString('en-US');
+function bandeja(){const X=window.CORE_SESION;if(BJ.data&&BJ.grupo!==X.grupo)BJ.data=null;
+  if(!BJ.data){if(!BJ.load&&!BJ.err)bjLoad();return BJ.err?`<div class="banner">No se pudo cargar la bandeja: ${esc(BJ.err)} <button class="btn sm" data-act="bjRef:x">Reintentar</button></div>`:'<div class="card"><p class="note" style="margin:0">Cargando la bandeja contable…</p></div>';}
+  const B=BJ.data,e=st.emp,f=x=>e==='G'||x.empresa===e,nm=id=>esc(empName(id)||id);
+  const PE=B.por_empresa.filter(f),OB=B.observaciones.filter(f),PR=B.proveedores_sin_cuenta.filter(f),MV=B.movimientos_sin_cuenta.filter(f),PM=B.por_mes.filter(f);
+  const t=k=>sum(PE,x=>x[k]),deb=t('debe'),hab=t('haber'),cua=Math.abs(deb-hab)<0.005,crit=t('obs_crit'),pend=t('docs_pend')+t('docs_obs')+t('movs_pend'),dis=BJ.busy?' disabled':'';
+  const tabla=(cab,filas)=>`<div class="card"><div class="tw"><table class="t"><thead><tr>${cab}</tr></thead><tbody>${filas}</tbody></table></div></div>`;
+  return `<div class="banner">Vista exclusiva de CORE: el cliente no ve esta pestaña. Los asientos los genera el motor contable; aquí Finanzas CORE resuelve lo que quedó pendiente.</div>`+
+  `<div class="tb"><button class="btn sm" data-act="bjRef:x"${dis}>Actualizar</button><button class="btn pri sm" data-act="bjRun:x"${dis}>${BJ.busy==='run'?'Contabilizando…':'Contabilizar pendientes'}</button><span class="note">${e==='G'?'Todas las empresas':nm(e)} · año 2026</span></div>`+
+  `<div class="grid g4">`+
+   tile({l:'Asientos contabilizados',v:bjN(t('asientos')),s:cua?'ok':'bad',chip:cua?'Debe = Haber':'Descuadrado',d:`Debe ${S0(deb)} · Haber ${S0(hab)}`})+
+   tile({l:'Comprobantes contabilizados',v:`${bjN(t('docs_ok'))} de ${bjN(t('docs'))}`,s:t('docs')&&t('docs_ok')===t('docs')?'ok':'warn',chip:t('docs')?P(t('docs_ok')/t('docs')):'',d:`${bjN(t('docs_pend'))} sin cuenta · ${bjN(t('docs_obs'))} observados`})+
+   tile({l:'Movimientos de banco conciliados',v:`${bjN(t('movs_ok'))} de ${bjN(t('movs'))}`,s:!t('movs')?'bad':t('movs_ok')===t('movs')?'ok':'warn',chip:t('movs')?P(t('movs_ok')/t('movs')):'Sin bancos',d:t('movs')?`${bjN(t('movs_pend'))} sin cuenta`:'No hay extractos cargados'})+
+   tile({l:'Por resolver',v:bjN(pend+t('obs')),s:crit?'bad':pend?'warn':'ok',chip:crit?`${crit} crítica${crit>1?'s':''}`:'',d:`${bjN(t('obs'))} observaciones · bloquean el cierre del mes`})+`</div>`+
+  `<div class="sec">Avance por empresa</div>`+tabla('<th>Empresa</th><th>Periodo con datos</th><th class="n">Comprobantes</th><th class="n">Movimientos</th><th class="n">Observaciones</th><th class="n">Debe</th><th class="n">Haber</th><th></th>',
+    PE.map(x=>`<tr><td>${nm(x.empresa)}</td><td class="note">${x.desde?fD(x.desde)+' al '+fD(x.hasta):'—'}</td><td class="n">${bjN(x.docs_ok)} de ${bjN(x.docs)}</td><td class="n">${x.movs?bjN(x.movs_ok)+' de '+bjN(x.movs):'<span class="chip bad">Sin bancos</span>'}</td><td class="n">${bjN(x.obs)}${x.obs_crit?` <span class="chip bad">${x.obs_crit} críticas</span>`:''}</td><td class="n">${S(x.debe)}</td><td class="n">${S(x.haber)}</td><td>${Math.abs(x.debe-x.haber)<0.005?'<span class="chip ok">Cuadra</span>':'<span class="chip bad">Descuadre</span>'}</td></tr>`).join(''))+
+  `<div class="sec">Observaciones por resolver (${OB.length})</div>`+(OB.length?tabla('<th></th><th>Empresa</th><th>Mes</th><th>Tema</th><th>Detalle</th>',
+    OB.map(o=>`<tr><td><span class="chip ${o.gravedad==='critico'?'bad':'warn'}">${o.gravedad==='critico'?'Crítica':'Revisar'}</span></td><td>${nm(o.empresa)}</td><td>${bjMes(o.anio,o.mes)}</td><td><b>${esc(o.tipo)}</b>${o.razon?`<br><span class="note">${esc(o.razon)}</span>`:''}</td><td class="note">${esc(o.mensaje)}</td></tr>`).join('')):empty('Sin observaciones pendientes','Todo lo contabilizado cuadra.'))+
+  `<div class="sec">Proveedores sin cuenta contable (${PR.length})</div>`+(PR.length?`<p class="note" style="margin:0 0 8px">Escribe la cuenta de compras del proveedor (por ejemplo 6321, 6011 o 3361). El sistema la recuerda y contabiliza al instante todos sus comprobantes pendientes.</p>`+tabla('<th>Empresa</th><th>Proveedor</th><th class="n">Comprobantes</th><th class="n">Total</th><th>Periodo</th><th>Cuenta</th>',
+    PR.map(x=>`<tr><td>${nm(x.empresa)}</td><td>${esc(x.razon)}<br><span class="note num">${esc(x.ruc||'')}</span></td><td class="n">${bjN(x.n)}</td><td class="n">${S(x.total)}</td><td class="note">${fD(x.desde)}${x.hasta!==x.desde?' al '+fD(x.hasta):''}</td><td>${x.tercero_id?`<span style="display:flex;gap:6px"><input id="bjc_${esc(x.tercero_id)}" inputmode="numeric" maxlength="8" placeholder="Cuenta" style="width:90px" aria-label="Cuenta para ${esc(x.razon)}"><button class="btn sm" data-act="bjCta:${esc(x.tercero_id)}"${dis}>Asignar</button></span>`:'<span class="note">Sin proveedor</span>'}</td></tr>`).join('')):empty('Todos los proveedores tienen cuenta',''))+
+  `<div class="sec">Movimientos de banco sin cuenta</div>`+(MV.length?tabla('<th>Empresa</th><th>Clasificación de origen</th><th class="n">Movimientos</th><th class="n">Abonos</th><th class="n">Cargos</th>',
+    MV.map(x=>`<tr><td>${nm(x.empresa)}</td><td>${esc(x.clasif)}</td><td class="n">${bjN(x.n)}</td><td class="n">${S(x.abonos)}</td><td class="n">${S(x.cargos)}</td></tr>`).join(''))+`<p class="note">Los pagos por cuenta de empresas del grupo esperan la cuenta de relacionadas que defina Finanzas CORE.</p>`:empty('Todos los movimientos tienen cuenta',''))+
+  `<div class="sec">Asientos por mes</div>`+tabla('<th>Empresa</th><th>Mes</th><th class="n">Asientos</th><th class="n">Debe</th><th class="n">Haber</th>',
+    PM.map(x=>`<tr><td>${nm(x.empresa)}</td><td>${bjMes(x.anio,x.mes)}</td><td class="n">${bjN(x.asientos)}</td><td class="n">${S(x.debe)}</td><td class="n">${S(x.haber)}</td></tr>`).join(''));}
+ACT.bjRef=()=>{BJ.data=null;BJ.err='';render();};
+ACT.bjRun=async()=>{const X=window.CORE_SESION;if(BJ.busy||!BJ.data)return;const ids=st.emp==='G'?BJ.data.por_empresa.map(x=>x.empresa):[st.emp];BJ.busy='run';render();
+  try{let n=0;for(const id of ids){const {data,error}=await window.CORE_SB.rpc('contabilizar',{p_grupo:X.grupo,p_emp:id,p_desde:'2026-01-01',p_hasta:'2026-12-31'});if(error)throw error;n+=+data.asientos||0;}toast(n?`${bjN(n)} asientos nuevos.`:'No había nada nuevo para contabilizar.');}
+  catch(e){toast('No se pudo contabilizar: '+(e.message||e));}BJ.busy='';BJ.data=null;render();};
+ACT.bjCta=async id=>{const inp=document.getElementById('bjc_'+id),c=(inp&&inp.value||'').trim();if(!/^\d{4,8}$/.test(c)){toast('Escribe una cuenta de 4 a 8 dígitos.');if(inp)inp.focus();return;}if(BJ.busy)return;BJ.busy='cta';render();
+  try{const {data,error}=await window.CORE_SB.rpc('asignar_cuenta_proveedor',{p_tercero:id,p_cuenta:c});if(error)throw error;toast(`Cuenta ${c} guardada · ${bjN(data.asientos)} asientos nuevos.`);BJ.data=null;}
+  catch(e){toast(e.message||String(e));}BJ.busy='';render();};
 
 /* ===================== render ===================== */
 let raf=0;function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(draw);}
