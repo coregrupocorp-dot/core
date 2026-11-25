@@ -40,6 +40,17 @@ Prioridad: **Crítica** = bloquea el uso · **Alta** = importante · **Media** =
 | 4.4 | Funciones de IA (fase 2): requiere llave de API propia en una Edge Function; hoy `sample` devuelve null | Media |
 | 4.5 | Lista de control mensual por empresa (qué documentos llegaron) | Media |
 
+## 4b. Contabilidad automática (desde 25/11/2026)
+| # | Pendiente | Prioridad | Detalle |
+| --- | --- | --- | --- |
+| 4b.1 | Definir "Finanzas CORE" por permiso y no por `perfiles.areas` | Alta | 010 usa `areas`/`todas_areas` (v1, en desuso). Hoy no hay usuarios equipo_core, así que no afecta. Propuesta: script 011 que use `permisos` (editar en `contabilidad`). Requiere confirmación |
+| 4b.2 | Activar `aprueba_cierre` a los usuarios de Finanzas CORE | Alta | Falta definir quiénes |
+| 4b.3 | Paso 2: plan de cuentas y 26 reglas base | Alta | Script de datos, sin datos de clientes |
+| 4b.4 | Paso 3: copiar `registros` (`comp` 13,379 y `movs` 25,219 de Grupo Graos) a `documentos`/`movimientos_banco` con cuadre por empresa y mes | Alta | Copiar, no mover. Faltan comprobantes ene–jun y nov, y bancos oct–nov |
+| 4b.5 | Validar descarga de compras del SIRE | Alta | Endpoint programado y no probado |
+| 4b.6 | Reglas especiales: pagos por cuenta de empresas del grupo (388), notas de crédito (313), "cobro supuesto" sin abono | Media | Van a cuentas de relacionadas / reversión / pendiente de cobro |
+| 4b.7 | Régimen de Grupo Graos en 2026 | Alta | Confirmar si alguna empresa superó 1,700 UIT (S/ 9,350,000): pasa a Régimen General desde ese mes |
+
 ## 5. Deuda técnica
 | # | Tema | Riesgo | Propuesta |
 | --- | --- | --- | --- |

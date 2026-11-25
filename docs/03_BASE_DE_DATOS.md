@@ -3,8 +3,8 @@
 Proyecto `core`, ref `goqbksyqxotvwvozweyi`, región sa-east-1. URL: `https://goqbksyqxotvwvozweyi.supabase.co`. La llave publicable (`sb_publishable_…`) está en `app/supa.js` y es pública por diseño. La llave **secreta** nunca sale de Supabase.
 
 ## Scripts (correr en orden en SQL Editor; todos se pueden repetir)
-`001_base` → `002_autorizaciones` → `003_modulos_gerente` → `004_modulos_cliente` → `005_orden_operaciones` → `006_planes_empresa` → `007_metodologia_privada` → `008_diagnostico` (tablas de la landing del diagnóstico) → `009_seguridad_funciones` (las funciones internas solo se llaman con sesión).
-Todos están aplicados en producción (verificado el 24/11/2026).
+`001_base` → `002_autorizaciones` → `003_modulos_gerente` → `004_modulos_cliente` → `005_orden_operaciones` → `006_planes_empresa` → `007_metodologia_privada` → `008_diagnostico` (tablas de la landing del diagnóstico) → `009_seguridad_funciones` (las funciones internas solo se llaman con sesión) → `010_contabilidad` (tablas propias de la contabilidad automática).
+Todos están aplicados en producción (009 verificado el 24/11/2026; 010 aplicado el 25/11/2026).
 
 Cambios futuros: crear `003_…sql`, `004_…sql` (nunca editar uno ya aplicado) y guardar la query con ese nombre en el SQL Editor.
 
@@ -20,6 +20,22 @@ Cambios futuros: crear `003_…sql`, `004_…sql` (nunca editar uno ya aplicado)
 | `permisos` | Matriz por usuario y módulo | (`usuario_id`, `modulo`), `ver`, `descargar`, `editar` |
 | `coleccion_area` | Mapeo v1 colección → área | En desuso desde 002 |
 
+### Contabilidad (desde 010, aún sin pantallas que las usen)
+| Tabla | Para qué |
+| --- | --- |
+| `terceros` | Clientes y proveedores en un solo registro por RUC/DNI y empresa, con estado SUNAT y cuentas |
+| `centros_costo`, `plan_cuentas` | Maestros contables por empresa (PCGE) |
+| `documentos` | Todo comprobante o documento de entrada (SIRE ventas/compras, planilla, liquidaciones, activos, almacén). Sin duplicados en SIRE |
+| `movimientos_banco` | Líneas de extractos bancarios (monto + abono, − cargo) |
+| `reglas_contables` | Reglas del motor: base (sin cliente) o aprendidas |
+| `sugerencias_ia` | Propuestas de la IA; nunca son asientos hasta que CORE las confirma |
+| `observaciones` | Lo que el motor no resuelve; bloquean el cierre |
+| `asientos`, `asiento_lineas` | Libro diario: cabecera con origen (regla, IA confirmada, manual) y líneas S/ y US$ |
+| `periodos` | Mes abierto/cerrado por empresa, con huella SHA-256 encadenada |
+| `bitacora` | Quién hizo qué y cuándo (asientos, reglas, observaciones, cierres) |
+
+Los datos actuales siguen en `registros`; la copia a estas tablas es un paso aparte (ver 08).
+
 Las empresas de un grupo **no tienen tabla propia**: son los documentos de la colección `cfg` (id `A`, `B`, `C`…, con `ruc`, `razon`, `corto`, `regT`, `regL`). Los demás registros llevan `data.emp` con ese código.
 
 ## Funciones
@@ -27,6 +43,7 @@ Las empresas de un grupo **no tienen tabla propia**: son los documentos de la co
 - `mi_acceso()` → JSON con el perfil de acceso del usuario actual: `{admin, rol, g:{grupo:[empresas]|null}, ver:[colecciones]|null, edit:[colecciones]|null}`.
 - `acceso_ok(acc, grupo, coleccion, id, data, modo)` → función pura que decide si una fila se puede ver/editar.
 - Las políticas de `registros` usan `acceso_ok((select mi_acceso()), …)`: el `select` hace que `mi_acceso()` se calcule **una vez por consulta** (probado: 40 mil filas en ~0,3 s).
+- Contabilidad (010): `grupos_core_finanzas()` (clientes donde el usuario es Admin o Equipo CORE de Finanzas, se calcula una vez por consulta), `es_core_finanzas(g)`, `puede_cerrar(g)` (Admin o Finanzas con `perfiles.aprueba_cierre`), `cerrar_periodo(g, emp, año, mes)` y `reabrir_periodo(g, emp, año, mes, motivo)`. Disparadores: cuadre obligatorio de asientos contabilizados, bloqueo de meses cerrados y bitácora.
 - Disparador `nuevo_usuario`: al crear un usuario en Auth crea su perfil con rol `pendiente`; el correo `core.grupocorp@gmail.com` nace como `admin_core`.
 
 ## Reglas (RLS) en una línea
@@ -34,7 +51,10 @@ Las empresas de un grupo **no tienen tabla propia**: son los documentos de la co
 - **Resto:** solo grupos asignados; dentro del grupo solo filas de sus empresas (`data.emp`, o el `id` en `cfg`); filas sin `emp` (solicitudes, plan) las ven todos los del grupo.
 - **Ver:** gerente = todo su grupo; equipo y colaborador = colecciones de los módulos con permiso ver/editar + `cfg`, `base`, `eventos`.
 - **Editar/crear/borrar:** gerente = todo su grupo; equipo y colaborador = colecciones de módulos con permiso editar.
+- **Contabilidad (010):** ver = mismas reglas que `registros` (colecciones `asientos`, `pcge`, `comp`, `movs`, `terceros`, `ccs`) o ser CORE de Finanzas del cliente. Escribir = solo Admin y Equipo CORE de Finanzas; el motor escribe con service_role. Reglas, sugerencias, observaciones y bitácora solo las ve CORE. Periodos y bitácora cambian solo por funciones y disparadores.
 - **Storage:** por grupo (carpeta = id del grupo). Aún **no** filtra por empresa (ver 08).
 
 ## Pruebas hechas
 Se validó en un Postgres 16 local con usuarios de prueba: aislamiento por empresa (Jeni no ve ni puede crear datos de Noe), colaborador de solo lectura bloqueado al crear, equipo limitado a su módulo, y rendimiento con 40 mil filas.
+
+010 se probó en un Postgres 16 local (25/11/2026) con 001–009 previos y dos corridas seguidas: asiento descuadrado rechazado, gerente sin escritura ni acceso a observaciones/bitácora, cierre bloqueado por pendientes y sin permiso, mes cerrado sin cambios, reapertura con motivo, aislamiento entre clientes y anon sin acceso. En producción: 12 tablas con RLS y políticas; los registros de los clientes quedaron intactos.
