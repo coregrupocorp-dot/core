@@ -160,6 +160,13 @@ summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:n
 .hg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 12px}
 .t.lines td{padding:5px 6px}.t.lines input,.t.lines select{border:1px solid var(--line);background:var(--field);border-radius:8px;padding:6px 8px;width:100%;min-width:60px}
 .t tr.sep td{border-top:2px solid var(--line)}
+.side .sgl.mg{display:flex;align-items:center;justify-content:space-between;cursor:pointer;opacity:.92;font-size:12.5px;letter-spacing:.02em;text-transform:none;font-weight:600;padding:9px 10px;border-radius:9px;margin-top:2px}
+.side .sgl.mg svg{width:17px;height:17px;flex:none;margin-right:10px;stroke:currentColor;fill:none;stroke-width:1.7}.side .sgl.mg>span{flex:1}
+body.side-min .side .sgl.mg{display:flex!important;justify-content:center}body.side-min .side .sgl.mg>span,body.side-min .side .sgl.mg::after,body.side-min .side .nv.sub,body.side-min .side .ssub{display:none!important}body.side-min .side .sgl.mg svg{margin:0}
+.side .sgl.mg:hover{background:rgba(255,255,255,.06)}.side .sgl.mg::after{content:'›';font-size:16px;opacity:.6;transition:transform .15s}.side .sgl.mg.op::after{transform:rotate(90deg)}
+.side .sgl.mg.sgl-bloq::after{display:none}.side .sgl.mg.sgl-bloq{font-size:12.5px}
+.side .ssub{font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:.45;padding:8px 10px 2px 22px}
+.side .nv.sub{padding:6px 10px 6px 22px;font-size:13px}.side .nv.prox{opacity:.5;cursor:default}.side .nv.prox .lk{width:13px;height:13px;margin-left:auto;flex:none;stroke:currentColor;fill:none;stroke-width:2}.side .cz{display:none!important}
 .lnk{background:none;border:0;padding:0;color:var(--acc);cursor:pointer;font:inherit;text-decoration:underline;text-underline-offset:2px}
 .trace{display:flex;flex-direction:column;gap:6px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.trace .cur{background:var(--acc-soft);border-radius:8px;padding:4px 6px}
 .calh,.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.calh span{font-size:11.5px;color:var(--mut);font-weight:600;padding:4px 6px}
@@ -373,9 +380,28 @@ const NAV=[
  ['Legal',[['legal','law','Legal y cumplimiento']]],
  ['Archivo y ajustes',[['documentos','doc','Documentos'],['reportes','chart','Reportes'],['maestros','db','Maestros'],['config','cfg','Configuración']]]];
 const VIEW_T=Object.fromEntries(NAV.flatMap(g=>g[1]).map(x=>[x[0],x[2]]));
-function renderSide(){const al=alertas();
-  $('#side').innerHTML=`<div class="brand"><b>CORE</b><span>Version 1 · Gestión empresarial</span></div>`+NAV.map(([g,its])=>`${g?`<div class="sgl">${g}</div>`:''}${its.map(([id,ic,t])=>{const n=al.filter(a=>String(a.go).split(':')[0]===id&&a.sev==='bad').length;return `<button class="nv${st.view===id?' on':''}" data-go="${id}"${st.view===id?' aria-current="page"':''}>${svg(ic)}<span>${t}</span>${n?`<span class="bd">${n}</span>`:''}</button>`;}).join('')}`).join('');
-  $('#side').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));}
+/* Menú por módulos y submódulos (diseño nuevo). Cada submódulo abre una vista existente (data-go = id del módulo en la tabla modulos) y, si aplica, una pestaña. */
+const MENU=()=>{const cf=typeof esCoreFin==='function'&&esCoreFin();return [
+ ['panel','Panel general','kpi',[['inicio','Inicio'],['indicadores','Indicadores'],['calendario','Calendario']]],
+ ['core','Gestión CORE','route',[['ruta','Plan de ruta'],['sol','Solicitudes'],['academia','Academia CORE']]],
+ ['ven','Comercial','sale',[['ventas','Ventas','cp'],['ventas','Cobranzas','cob'],['ventas','Resumen SIRE de ventas','sire']]],
+ ['ops','Operaciones','box',[['#','Compras'],['compras','Comprobantes de compra','cp'],['compras','Por pagar','pp'],['!','Liquidaciones de gastos'],['#','Almacén'],['inventario','Inventario y merma'],['#','Control'],['costos','Presupuestos y costos'],['#','Flota'],['flota','Flota']]],
+ ['fin','Finanzas','bank',[['#','Estados financieros'],['estados','Estado de situación financiera','esf'],['estados','Estado de resultados','er'],['flujo','Flujo de caja'],['#','Tesorería'],['tesoreria','Bancos','ct'],['tesoreria','Conciliaciones','con'],['prestamos','Préstamos']]],
+ ['trib','Cumplimiento tributario','tax',[['tributos','Tributos'],['sunat','SUNAT y fiscalizaciones']]],
+ ['cont','Contabilidad','book',cf?[['#','Registro'],['!','Asientos contables'],['#','Procesos'],['contabilidad','Bandeja de contabilización','bj'],['!','Centralización por módulo'],['!','Validación de asientos'],['contabilidad','Apertura y cierre de periodos','ci'],['#','Libros y reportes'],['contabilidad','Libros contables','lib'],['!','Movimiento por cuenta'],['#','Configuración'],['contabilidad','Plan de cuentas','pc'],['activos','Activos fijos']]
+   :[['contabilidad','Estado de resultados','er'],['contabilidad','Libro diario','ld'],['contabilidad','Balance de comprobación','bc'],['contabilidad','Cierre del mes','ci'],['activos','Activos fijos']]],
+ ['per','Planilla','ppl',[['planilla','Colaboradores','tr'],['planilla','Planilla del mes','pl'],['planilla','Boletas de pago','bo'],['planilla','Reglas del régimen','rg']]],
+ ['leg','Legal','law',[['legal','Fases de control','fa'],['legal','Checklist documental','chk'],['legal','Riesgos legales','rs'],['legal','Contratos y registros','rg'],['legal','Vencimientos','ve'],['legal','Blindaje patrimonial','bl']]],
+ ['arc','Archivo y maestros','db',[['documentos','Documentos'],['reportes','Reportes'],['maestros','Terceros (clientes y proveedores)','ter'],['maestros','Otros maestros','prod'],['config','Configuración']]]];};
+function renderSide(){const al=alertas(),M=MENU();st.mo=st.mo||{};
+  const act=(id,tb)=>st.view===id&&(!tb||(st.tab[id]||'')===tb);
+  const grpAct=its=>its.some(([id,,tb])=>id!=='#'&&st.view===id);
+  $('#side').innerHTML=`<div class="brand"><b>CORE</b><span>Plataforma de gestión empresarial</span></div>`+M.map(([k,t,ic,its])=>{const op=st.mo[k]!=null?st.mo[k]:grpAct(its);
+    const nb=its.filter(x=>x[0]!=='#').reduce((n,[id])=>n+al.filter(a=>String(a.go).split(':')[0]===id&&a.sev==='bad').length,0);
+    return `<div class="sgl mg${op?' op':''}" data-mg="${k}" role="button" tabindex="0" aria-expanded="${op}" title="${t}">${svg(ic)}<span>${t}</span></div>`+its.map(([id,tt,tb])=>id==='#'?`<div class="ssub${op?'':' cz'}">${tt}</div>`:id==='!'?`<button class="nv sub prox${op?'':' cz'}" data-prox="${tt}" title="Próximamente" aria-disabled="true"><span>${tt}</span><svg class="lk" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg></button>`:
+      `<button class="nv sub${op?'':' cz'}${act(id,tb)?' on':''}" data-go="${id}"${tb?` data-tb="${tb}"`:''}${act(id,tb)?' aria-current="page"':''}><span>${tt}</span></button>`).join('');}).join('');
+  $('#side').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go,b.dataset.tb));$('#side').querySelectorAll('[data-prox]').forEach(b=>b.onclick=()=>toast(b.dataset.prox+': disponible próximamente.'));
+  $('#side').querySelectorAll('[data-mg]').forEach(h=>{const tg=()=>{if(h.classList.contains('sgl-bloq'))return;if(document.body.classList.contains('side-min')){const f=$('#side').querySelector(`[data-go]:not(.bloq)`);let n=h.nextElementSibling;while(n&&!n.classList.contains('sgl')){if(n.dataset&&n.dataset.go&&!n.classList.contains('bloq')){n.click();return;}n=n.nextElementSibling;}return;}const k=h.dataset.mg;st.mo[k]=!h.classList.contains('op');renderSide();};h.onclick=tg;h.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tg();}};});}
 function go(v,tab){st.view=v;if(tab)st.tab[v]=tab;try{history.replaceState(null,'','#'+v);}catch(e){}$('#side').classList.remove('open');render();$('#view').focus({preventScroll:true});window.scrollTo(0,0);}
 function tabs(v,list){const cur=list.some(x=>x[0]===st.tab[v])?st.tab[v]:list[0][0];return {cur,html:`<div class="tabs" role="tablist">${list.map(([k,t])=>`<button class="tab" role="tab" aria-selected="${k===cur}" data-tab="${v}:${k}">${t}</button>`).join('')}</div>`};}
 function ph(t,sub,actions=''){const e=st.emp==='G'?'Grupo (consolidado)':empName(st.emp);return `<div class="ph"><div><h1>${t}</h1><p>${esc(sub||'')}${sub?' · ':''}${esc(e)} · ${ymL(st.ym)}</p></div><div class="chips">${actions}</div></div>`;}
