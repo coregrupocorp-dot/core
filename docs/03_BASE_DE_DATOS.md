@@ -3,8 +3,8 @@
 Proyecto `core`, ref `goqbksyqxotvwvozweyi`, región sa-east-1. URL: `https://goqbksyqxotvwvozweyi.supabase.co`. La llave publicable (`sb_publishable_…`) está en `app/supa.js` y es pública por diseño. La llave **secreta** nunca sale de Supabase.
 
 ## Scripts (correr en orden en SQL Editor; todos se pueden repetir)
-`001_base` → `002_autorizaciones` → `003_modulos_gerente` → `004_modulos_cliente` → `005_orden_operaciones` → `006_planes_empresa` → `007_metodologia_privada` → `008_diagnostico` (tablas de la landing del diagnóstico) → `009_seguridad_funciones` (las funciones internas solo se llaman con sesión) → `010_contabilidad` (tablas propias de la contabilidad automática) → `011_finanzas_core_y_plan_base` (Finanzas CORE por permiso, plan de cuentas de referencia) → `012_plan_y_reglas_base` (110 cuentas y 26 reglas base, sin datos de clientes).
-Todos están aplicados en producción (009 verificado el 24/11/2026; 010, 011 y 012 aplicados el 25/11/2026).
+`001_base` → `002_autorizaciones` → `003_modulos_gerente` → `004_modulos_cliente` → `005_orden_operaciones` → `006_planes_empresa` → `007_metodologia_privada` → `008_diagnostico` (tablas de la landing del diagnóstico) → `009_seguridad_funciones` (las funciones internas solo se llaman con sesión) → `010_contabilidad` (tablas propias de la contabilidad automática) → `011_finanzas_core_y_plan_base` (Finanzas CORE por permiso, plan de cuentas de referencia) → `012_plan_y_reglas_base` (110 cuentas y 26 reglas base, sin datos de clientes) → `013_importar_registros` (copia de `registros` a las tablas contables, cuadre y candados contra duplicados).
+Todos están aplicados en producción (009 verificado el 24/11/2026; 010 a 013 aplicados el 25/11/2026).
 
 Cambios futuros: crear `003_…sql`, `004_…sql` (nunca editar uno ya aplicado) y guardar la query con ese nombre en el SQL Editor.
 
@@ -35,7 +35,9 @@ Cambios futuros: crear `003_…sql`, `004_…sql` (nunca editar uno ya aplicado)
 | `periodos` | Mes abierto/cerrado por empresa, con huella SHA-256 encadenada |
 | `bitacora` | Quién hizo qué y cuándo (asientos, reglas, observaciones, cierres) |
 
-Los datos actuales siguen en `registros`; la copia a estas tablas es un paso aparte (ver 08).
+Los datos actuales siguen en `registros` y la plataforma los sigue leyendo de ahí. Desde 013 hay una **copia** en las tablas contables: `importar_registros(grupo, empresa, desde, hasta)` (repetible, guarda `origen_ref`) y `cuadre_importacion(...)` (origen vs copia por mes).
+
+**Candados contra duplicados (013):** venta única por empresa + tipo + serie + número; compra única por empresa + proveedor + tipo + serie + número (ignoran ceros a la izquierda y mayúsculas); un documento o movimiento se contabiliza una sola vez por regla. Un repetido en el origen se copia una vez y queda como observación crítica "Comprobante duplicado", que bloquea el cierre.
 
 Las empresas de un grupo **no tienen tabla propia**: son los documentos de la colección `cfg` (id `A`, `B`, `C`…, con `ruc`, `razon`, `corto`, `regT`, `regL`). Los demás registros llevan `data.emp` con ese código.
 

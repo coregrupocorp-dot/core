@@ -47,7 +47,8 @@ Prioridad: **Crítica** = bloquea el uso · **Alta** = importante · **Media** =
 | 4b.2 | Activar `aprueba_cierre` a los usuarios de Finanzas CORE | Alta | Falta definir quiénes |
 | 4b.3 | ~~Paso 2: plan de cuentas y 26 reglas base~~ | Hecho | 012 (25/11/2026). Pendiente: completar el plan contra el PCGE oficial (4.2) y confirmar cuentas de relacionadas para activar R-19 |
 | 4b.8 | Corregir cuentas del prototipo (AFP 407, vacaciones 4115, CTS 4151) | Baja | Solo el mockup del lienzo; la base ya usa las correctas |
-| 4b.4 | Paso 3: copiar `registros` (`comp` 13,379 y `movs` 25,219 de Grupo Graos) a `documentos`/`movimientos_banco` con cuadre por empresa y mes | Alta | Copiar, no mover. Faltan comprobantes ene–jun y nov, y bancos oct–nov |
+| 4b.4 | ~~Paso 3: copiar `registros` a las tablas contables~~ | Hecho | 25/11/2026: 13,379 comprobantes, 25,219 movimientos y 357 terceros de Grupo Graos (empresas A, B y C), cuadre 100% por mes y 0 duplicados. Faltan en origen: comprobantes ene–jun y nov; bancos oct–nov; la empresa C no tiene bancos cargados; A sin compras en julio y B sin ventas en julio |
+| 4b.9 | Paso 4: motor de reglas (Edge Function) que genera asientos y la bandeja | Alta | Primera pantalla visible: Bandeja de contabilización (Admin CORE) |
 | 4b.5 | Validar descarga de compras del SIRE | Alta | Endpoint programado y no probado |
 | 4b.6 | Reglas especiales: pagos por cuenta de empresas del grupo (388), notas de crédito (313), "cobro supuesto" sin abono | Media | Van a cuentas de relacionadas / reversión / pendiente de cobro |
 | 4b.7 | Régimen de Grupo Graos en 2026 | Alta | Confirmar si alguna empresa superó 1,700 UIT (S/ 9,350,000): pasa a Régimen General desde ese mes |
