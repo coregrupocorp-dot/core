@@ -3,8 +3,8 @@
 Proyecto `core`, ref `goqbksyqxotvwvozweyi`, región sa-east-1. URL: `https://goqbksyqxotvwvozweyi.supabase.co`. La llave publicable (`sb_publishable_…`) está en `app/supa.js` y es pública por diseño. La llave **secreta** nunca sale de Supabase.
 
 ## Scripts (correr en orden en SQL Editor; todos se pueden repetir)
-`001_base` → `002_autorizaciones` → `003_modulos_gerente` → `004_modulos_cliente` → `005_orden_operaciones` → `006_planes_empresa` → `007_metodologia_privada` → `008_diagnostico` (tablas de la landing del diagnóstico) → `009_seguridad_funciones` (las funciones internas solo se llaman con sesión) → `010_contabilidad` (tablas propias de la contabilidad automática).
-Todos están aplicados en producción (009 verificado el 24/11/2026; 010 aplicado el 25/11/2026).
+`001_base` → `002_autorizaciones` → `003_modulos_gerente` → `004_modulos_cliente` → `005_orden_operaciones` → `006_planes_empresa` → `007_metodologia_privada` → `008_diagnostico` (tablas de la landing del diagnóstico) → `009_seguridad_funciones` (las funciones internas solo se llaman con sesión) → `010_contabilidad` (tablas propias de la contabilidad automática) → `011_finanzas_core_y_plan_base` (Finanzas CORE por permiso, plan de cuentas de referencia) → `012_plan_y_reglas_base` (110 cuentas y 26 reglas base, sin datos de clientes).
+Todos están aplicados en producción (009 verificado el 24/11/2026; 010, 011 y 012 aplicados el 25/11/2026).
 
 Cambios futuros: crear `003_…sql`, `004_…sql` (nunca editar uno ya aplicado) y guardar la query con ese nombre en el SQL Editor.
 
@@ -31,6 +31,7 @@ Cambios futuros: crear `003_…sql`, `004_…sql` (nunca editar uno ya aplicado)
 | `sugerencias_ia` | Propuestas de la IA; nunca son asientos hasta que CORE las confirma |
 | `observaciones` | Lo que el motor no resuelve; bloquean el cierre |
 | `asientos`, `asiento_lineas` | Libro diario: cabecera con origen (regla, IA confirmada, manual) y líneas S/ y US$ |
+| `plan_cuentas_base` | Plan de referencia común (011); `copiar_plan_base(grupo, empresa)` lo copia a una empresa sin pisar cuentas existentes |
 | `periodos` | Mes abierto/cerrado por empresa, con huella SHA-256 encadenada |
 | `bitacora` | Quién hizo qué y cuándo (asientos, reglas, observaciones, cierres) |
 
@@ -43,7 +44,7 @@ Las empresas de un grupo **no tienen tabla propia**: son los documentos de la co
 - `mi_acceso()` → JSON con el perfil de acceso del usuario actual: `{admin, rol, g:{grupo:[empresas]|null}, ver:[colecciones]|null, edit:[colecciones]|null}`.
 - `acceso_ok(acc, grupo, coleccion, id, data, modo)` → función pura que decide si una fila se puede ver/editar.
 - Las políticas de `registros` usan `acceso_ok((select mi_acceso()), …)`: el `select` hace que `mi_acceso()` se calcule **una vez por consulta** (probado: 40 mil filas en ~0,3 s).
-- Contabilidad (010): `grupos_core_finanzas()` (clientes donde el usuario es Admin o Equipo CORE de Finanzas, se calcula una vez por consulta), `es_core_finanzas(g)`, `puede_cerrar(g)` (Admin o Finanzas con `perfiles.aprueba_cierre`), `cerrar_periodo(g, emp, año, mes)` y `reabrir_periodo(g, emp, año, mes, motivo)`. Disparadores: cuadre obligatorio de asientos contabilizados, bloqueo de meses cerrados y bitácora.
+- Contabilidad (010): `grupos_core_finanzas()` (clientes donde el usuario es Admin o Equipo CORE de Finanzas, se calcula una vez por consulta), `es_core_finanzas(g)` (desde 011: Admin, o Equipo CORE asignado con permiso **editar** en el módulo `contabilidad`), `puede_cerrar(g)` (Admin o Finanzas con `perfiles.aprueba_cierre`), `cerrar_periodo(g, emp, año, mes)` y `reabrir_periodo(g, emp, año, mes, motivo)`. Disparadores: cuadre obligatorio de asientos contabilizados, bloqueo de meses cerrados y bitácora.
 - Disparador `nuevo_usuario`: al crear un usuario en Auth crea su perfil con rol `pendiente`; el correo `core.grupocorp@gmail.com` nace como `admin_core`.
 
 ## Reglas (RLS) en una línea
