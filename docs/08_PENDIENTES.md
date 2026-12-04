@@ -84,3 +84,13 @@ Prioridad: **Crítica** = bloquea el uso · **Alta** = importante · **Media** =
 ## 6. Cumplimiento
 - Ley 29733 (datos personales): evaluar inscripción del banco de datos ante la Autoridad Nacional de Protección de Datos Personales, cláusula de tratamiento de datos en el contrato con clientes y registro de accesos.
 - Autorización escrita de cada cliente para usar su credencial SIRE y su usuario secundario.
+
+## Contabilidad Grupo Graos (04/12/2026, después del 021)
+| # | Tema | Prioridad | Detalle |
+|---|---|---|---|
+| 4c.1 | Diferencia de efectivo en aperturas | Alta | 59112: Noe S/ 40,526.46 y Jeni S/ 19,011.20 (bancos > efectivo de la DJ 2025). Confirmar con estados de cuenta de diciembre 2025 y caja |
+| 4c.2 | Estados de cuenta faltantes | Alta | Interbank Noe ene–mar 2026, Confianza Noe julio 2026, BCP …20 Jeni ene–jun 2026; todos los bancos oct–nov 2026 |
+| 4c.3 | Cobranzas y pagos de Cerro por cuentas de Noe | Alta | Confirmado por Flor. Control mensual cobros vs ventas en la Bandeja. Reclasificar a 17913 con datos del sistema de Pollitos. Contrato de mandato pendiente (4b.14) |
+| 4c.4 | Cuenta de la titular 46993 | Media | S/ 101,900 de Noe Concepción Graos: definir aporte o devolución de retiros |
+| 4c.5 | Egresos sin cuenta | Alta | ~3,271 movimientos ("Otros gastos" S/ 6.5 M) y 55 proveedores sin cuenta: hasta resolverlos el mayor de cada banco no cuadra con su estado de cuenta |
+| 4c.6 | Saldos de relacionadas al cierre | Media | 17912/17913/17914 se reclasifican a 17 o 47 según saldo; revisar precios de transferencia (art. 32-A LIR) si son préstamos |
