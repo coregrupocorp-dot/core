@@ -36,3 +36,9 @@ Campo común: `emp` = código de empresa (`A`, `B`, `C`…) que define quién la
 - `clasificar.py`: reglas generales + patrones del cliente (pagos por cuenta de empresas del grupo, transferencias entre cuentas propias).
 - Ids estables (`mv-<cuenta>-<fecha>-<n>`): reprocesar no duplica. Los movimientos de la migración inicial usan ids antiguos (`f-mv-…`), por eso la config marca `cargado_hasta` para no reprocesar meses viejos.
 - Probado contra agosto de Jeni ya validado: mismos 1.098 movimientos y saldos cuadrados.
+
+## Cargas por aprobar (desde 04/12/2026)
+- El agente sincronizador inserta cada actualización en `cargas_pendientes` (mismo bloque `registros` del formato core-migracion-1) además de dejar el .json en el Drive.
+- El admin CORE la revisa en Contabilidad › Bandeja: nuevos, cambian, retroceden y sin cambios. “Aprobar y contabilizar” aplica a `registros`, copia a la contabilidad y corre el motor en un solo clic.
+- Lo que retrocede de estado (por ejemplo, una multa de “Presentado a SUNAT” a “Notificada”) no se aplica salvo que se marque. Motivo: las cargas del 23/11 y 26/11 traían estados viejos.
+- Admin › Importar datos sigue disponible para migraciones grandes o cargas preparadas a mano.

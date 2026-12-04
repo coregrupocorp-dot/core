@@ -929,7 +929,7 @@ const eduDoc=()=>D.edu.find(x=>x.id===eduKey())||{les:{},quiz:{}};
 const cProg=c=>{const d=eduDoc();return c.les.filter((l,i)=>(d.les||{})[c.id+'-'+i]).length/c.les.length;};
 const ACA_AREAS=['Gerencia','Tributos','Contabilidad','Laboral','Legal','Operaciones'];
 const acaArea=a=>a==='Tributario'?'Tributos':a;
-const ACA_MAT=[{area:'Gerencia',n:'Capacitación 1',t:'Tu negocio en 15 minutos a la semana',d:'El tablero del gerente: cómo está organizada la plataforma CORE y qué indicadores revisar cada semana para decidir a tiempo.',url:'academia/capacitacion-01-tu-negocio-en-15-minutos.html',min:'15 diapositivas'}];
+const ACA_MAT=[{area:'Gerencia',n:'Capacitación 1',t:'Tablero gerencial: los indicadores que definen tu semana',d:'Estructura de la plataforma CORE, lectura de los 12 indicadores generales y revisión gerencial semanal.',url:'academia/capacitacion-01-tablero-gerencial.html',min:'14 diapositivas'}];
 const acaMat=m=>`<div class="card" style="display:flex;flex-direction:column;gap:8px;border-left:4px solid var(--acc)"><div class="chips"><span class="chip acc">${m.n}</span><span class="chip">Presentación · ${m.min}</span></div><h3>${esc(m.t)}</h3><p class="note" style="margin:0">${esc(m.d)}</p><div style="display:flex;gap:8px"><a class="btn pri sm" href="${m.url}" target="_blank" rel="noopener">Ver presentación</a><a class="btn sm" href="${m.url}?pdf" target="_blank" rel="noopener">Descargar PDF</a></div></div>`;
 V.academia=()=>{const d=eduDoc(),al=alertas();const rec=[...new Set(al.flatMap(a=>RECO[a.go]||[]))].map(id=>COURSES.find(c=>c.id===id)).filter(c=>c&&cProg(c)<1).slice(0,4);
   const totL=sum(COURSES,c=>c.les.length),readL=Object.values(d.les||{}).filter(Boolean).length,qs=Object.values(d.quiz||{});
@@ -1492,13 +1492,46 @@ async function bjLoad(){const X=window.CORE_SESION;if(!esCoreFin()||BJ.load)retu
   BJ.load=false;render();}
 const bjMes=(a,m)=>ymL(`${a}-${String(m).padStart(2,'0')}`);
 const bjN=n=>(+n||0).toLocaleString('en-US');
+/* Cargas del agente por aprobar (020_cargas_por_aprobar.sql) */
+const CG={lista:null,det:null,load:false,busy:'',grupo:null,err:''};
+async function cgLoad(){const X=window.CORE_SESION;if(CG.load)return;CG.load=true;CG.err='';
+  try{const {data,error}=await window.CORE_SB.rpc('cargas_lista',{p_grupo:X.grupo});if(error)throw error;CG.lista=data||[];CG.grupo=X.grupo;}catch(e){CG.err=e.message||String(e);CG.lista=[];CG.grupo=X.grupo;}
+  CG.load=false;render();}
+const CG_COL={comp:'Comprobantes',movs:'Movimientos de banco',resumen:'Resúmenes mensuales',multas:'Valores y multas SUNAT',fisca:'Requerimientos y fiscalizaciones',prestamos:'Préstamos',fracc:'Fraccionamientos'};
+const CG_TIPO={nuevo:['ok','Nuevo'],cambia:['warn','Cambia'],retrocede:['bad','Retrocede'],igual:['','Sin cambios']};
+function cargasHTML(){const X=window.CORE_SESION;if(CG.grupo!==X.grupo){CG.lista=null;CG.det=null;}
+  if(!CG.lista){if(!CG.load)cgLoad();return '';}
+  const P=CG.lista.filter(c=>c.estado==='pendiente'),dis=CG.busy?' disabled':'';
+  if(!P.length&&!CG.det)return '';
+  let h=`<div class="sec">Cargas del Drive por aprobar (${P.length})</div><div class="card"><p class="note" style="margin:0 0 8px">El agente dejó estos datos listos, pero no entran a la plataforma hasta que los apruebes. Si algo <b>retrocede</b> de estado, no se aplica salvo que lo marques.</p><div class="tw"><table class="t"><thead><tr><th>Preparada</th><th>Origen</th><th class="n">Registros</th><th></th></tr></thead><tbody>`+
+    P.map(c=>`<tr><td>${fD(c.creado.slice(0,10))} ${c.creado.slice(11,16)}</td><td class="note">${esc(c.origen)}</td><td class="n">${bjN(c.total)}</td><td><button class="btn sm" data-act="cgVer:${c.id}"${dis}>Revisar</button></td></tr>`).join('')+`</tbody></table></div></div>`;
+  const D=CG.det;if(D){const R=D.resumen||{},C=D.cambios||[],ret=C.filter(x=>x.tipo==='retrocede').length;
+    h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>Carga del ${fD(D.carga.creado.slice(0,10))}</b><span><button class="btn pri sm" data-act="cgOk:${D.carga.id}"${dis} title="Aplica los datos y los contabiliza">${CG.busy==='ok'?'Aprobando y contabilizando…':'Aprobar y contabilizar'}</button> <button class="btn sm" data-act="cgNo:${D.carga.id}"${dis}>Rechazar</button> <button class="btn sm" data-act="cgX:x">Cerrar</button></span></div>`+
+      `<div class="tw" style="margin-top:8px"><table class="t"><thead><tr><th>Tipo de dato</th><th class="n">Nuevos</th><th class="n">Cambian</th><th class="n">Retroceden</th><th class="n">Sin cambios</th></tr></thead><tbody>`+
+      Object.entries(R).map(([k,v])=>`<tr><td>${esc(CG_COL[k]||k)}</td><td class="n">${bjN(v.nuevo)}</td><td class="n">${bjN(v.cambia)}</td><td class="n">${v.retrocede?`<span class="chip bad">${bjN(v.retrocede)}</span>`:'0'}</td><td class="n">${bjN(v.igual)}</td></tr>`).join('')+`</tbody></table></div>`+
+      (C.length?`<div class="tw" style="margin-top:8px"><table class="t"><thead><tr><th></th><th>Dato</th><th>Detalle</th><th>Antes</th><th>Ahora</th></tr></thead><tbody>`+
+        C.slice(0,200).map(x=>{const t=CG_TIPO[x.tipo]||['',x.tipo];return `<tr><td><span class="chip ${t[0]}">${t[1]}</span></td><td>${esc(CG_COL[x.col]||x.col)}<br><span class="note num">${esc(x.id)}</span></td><td class="note">${esc((x.texto||'').slice(0,120))}</td><td>${esc(x.antes||'—')}</td><td>${esc(x.despues||'—')}</td></tr>`;}).join('')+`</tbody></table></div>`:'')+
+      (ret?`<label class="note" style="display:block;margin-top:8px"><input type="checkbox" id="cg_ret"> Aplicar también los ${ret} registro(s) que retroceden de estado</label>`:'')+
+      (D.carga.reporte?`<details style="margin-top:8px"><summary class="note">Ver reporte del agente</summary><pre style="white-space:pre-wrap;font-size:12px">${esc(D.carga.reporte)}</pre></details>`:'')+`</div>`;}
+  return h;}
+ACT.cgVer=async id=>{if(CG.busy)return;CG.busy='ver';render();try{const {data,error}=await window.CORE_SB.rpc('carga_detalle',{p_carga:id});if(error)throw error;CG.det=data;}catch(e){toast(e.message||String(e));}CG.busy='';render();};
+ACT.cgX=()=>{CG.det=null;render();};
+ACT.cgOk=async id=>{if(CG.busy)return;const r=document.getElementById('cg_ret'),inc=!!(r&&r.checked);if(!confirm('¿Aprobar esta carga? Los datos entran a la plataforma del cliente y se contabilizan.'))return;CG.busy='ok';render();
+  try{const X=window.CORE_SESION,{data,error}=await window.CORE_SB.rpc('aprobar_carga',{p_carga:id,p_incluir_retrocesos:inc});if(error)throw error;
+    toast('Carga aprobada. Contabilizando…');let an=0;
+    for(const e of EMPS()){const a={p_grupo:X.grupo,p_emp:e.id,p_desde:'2026-01-01',p_hasta:'2026-12-31'};
+      const im=await window.CORE_SB.rpc('importar_registros',a);if(im.error)throw im.error;const co=await window.CORE_SB.rpc('contabilizar',a);if(co.error)throw co.error;an+=+co.data.asientos||0;}
+    toast(`Listo: ${bjN(data.aplicados)} registros aplicados${data.omitidos?` · ${bjN(data.omitidos)} no aplicados por retroceder`:''} · ${bjN(an)} asientos nuevos. Recargando…`);setTimeout(()=>location.reload(),1800);}
+  catch(e){toast('No se pudo aprobar: '+(e.message||e));CG.busy='';render();}};
+ACT.cgNo=async id=>{if(CG.busy)return;const n=prompt('Motivo del rechazo (opcional):');if(n===null)return;CG.busy='no';render();
+  try{const {error}=await window.CORE_SB.rpc('rechazar_carga',{p_carga:id,p_nota:n||null});if(error)throw error;toast('Carga rechazada. No se aplicó nada.');CG.det=null;CG.lista=null;}catch(e){toast(e.message||String(e));}CG.busy='';render();};
 function bandeja(){const X=window.CORE_SESION;if(BJ.data&&BJ.grupo!==X.grupo)BJ.data=null;
   if(!BJ.data){if(!BJ.load&&!BJ.err)bjLoad();return BJ.err?`<div class="banner">No se pudo cargar la bandeja: ${esc(BJ.err)} <button class="btn sm" data-act="bjRef:x">Reintentar</button></div>`:'<div class="card"><p class="note" style="margin:0">Cargando la bandeja contable…</p></div>';}
   const B=BJ.data,e=st.emp,f=x=>e==='G'||x.empresa===e,nm=id=>esc(empName(id)||id);
   const PE=B.por_empresa.filter(f),OB=B.observaciones.filter(f),PR=B.proveedores_sin_cuenta.filter(f),MV=B.movimientos_sin_cuenta.filter(f),PM=B.por_mes.filter(f);
   const t=k=>sum(PE,x=>x[k]),deb=t('debe'),hab=t('haber'),cua=Math.abs(deb-hab)<0.005,crit=t('obs_crit'),pend=t('docs_pend')+t('docs_obs')+t('movs_pend'),dis=BJ.busy?' disabled':'';
   const tabla=(cab,filas)=>`<div class="card"><div class="tw"><table class="t"><thead><tr>${cab}</tr></thead><tbody>${filas}</tbody></table></div></div>`;
-  return `<div class="banner">Vista exclusiva de CORE: el cliente no ve esta pestaña. Los asientos los genera el motor contable; aquí Finanzas CORE resuelve lo que quedó pendiente.</div>`+
+  return `<div class="banner">Vista exclusiva de CORE: el cliente no ve esta pestaña. Los asientos los genera el motor contable; aquí Finanzas CORE resuelve lo que quedó pendiente.</div>`+cargasHTML()+
   `<div class="tb"><button class="btn sm" data-act="bjRef:x"${dis}>Actualizar</button><button class="btn pri sm" data-act="bjImp:x"${dis} title="Copia a la contabilidad lo importado del Drive (SIRE y bancos) y corre el motor">${BJ.busy==='imp'?'Trayendo y contabilizando…':'Traer lo nuevo y contabilizar'}</button><button class="btn sm" data-act="bjRun:x"${dis}>${BJ.busy==='run'?'Contabilizando…':'Solo contabilizar'}</button><span class="note">${e==='G'?'Todas las empresas':nm(e)} · año 2026</span></div>`+
   `<div class="grid g4">`+
    tile({l:'Asientos contabilizados',v:bjN(t('asientos')),s:cua?'ok':'bad',chip:cua?'Debe = Haber':'Descuadrado',d:`Debe ${S0(deb)} · Haber ${S0(hab)}`})+
@@ -1515,7 +1548,7 @@ function bandeja(){const X=window.CORE_SESION;if(BJ.data&&BJ.grupo!==X.grupo)BJ.
     MV.map(x=>`<tr><td>${nm(x.empresa)}</td><td>${esc(x.clasif)}</td><td class="n">${bjN(x.n)}</td><td class="n">${S(x.abonos)}</td><td class="n">${S(x.cargos)}</td></tr>`).join(''))+`<p class="note">Asigna la cuenta en Maestros o crea una regla; los pagos por cuenta de empresas del grupo ya van a 17911.</p>`:empty('Todos los movimientos tienen cuenta',''))+
   `<div class="sec">Asientos por mes</div>`+tabla('<th>Empresa</th><th>Mes</th><th class="n">Asientos</th><th class="n">Debe</th><th class="n">Haber</th>',
     PM.map(x=>`<tr><td>${nm(x.empresa)}</td><td>${bjMes(x.anio,x.mes)}</td><td class="n">${bjN(x.asientos)}</td><td class="n">${S(x.debe)}</td><td class="n">${S(x.haber)}</td></tr>`).join(''));}
-ACT.bjRef=()=>{BJ.data=null;BJ.err='';render();};
+ACT.bjRef=()=>{BJ.data=null;BJ.err='';CG.lista=null;CG.det=null;render();};
 ACT.bjRun=async()=>{const X=window.CORE_SESION;if(BJ.busy||!BJ.data)return;const ids=st.emp==='G'?BJ.data.por_empresa.map(x=>x.empresa):[st.emp];BJ.busy='run';render();
   try{let n=0;for(const id of ids){const {data,error}=await window.CORE_SB.rpc('contabilizar',{p_grupo:X.grupo,p_emp:id,p_desde:'2026-01-01',p_hasta:'2026-12-31'});if(error)throw error;n+=+data.asientos||0;}toast(n?`${bjN(n)} asientos nuevos.`:'No había nada nuevo para contabilizar.');}
   catch(e){toast('No se pudo contabilizar: '+(e.message||e));}BJ.busy='';BJ.data=null;render();};

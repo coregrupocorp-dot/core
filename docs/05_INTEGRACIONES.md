@@ -24,7 +24,7 @@ Desplegar: Edge Functions → Deploy a new function → Via Editor → **escribi
 | Agente | Id | Horario (Lima) | Lee | Escribe |
 | --- | --- | --- | --- | --- |
 | Vigía SUNAT · Grupo Graos | `trig_01L1ucxzDDbRDZx6VNWe5YKi` | L–S 7:40 y 15:40 | Gmail CORE (avisos de SUNAT), `00_CORE_SYNC/CORE_expedientes_graos.json` | `00_CORE_SYNC/CORE_alertas_SUNAT_<fecha>.json`, etiqueta Gmail `SUNAT/Procesado` |
-| Sincronizador Drive → CORE | `trig_01GVUdwjFZH2ECGMc4k6aKWa` | lun y jue 18:47 | Drive `01_CLIENTES/<RUC>`, `00_CORE_SYNC/CORE_sync_config_graos.json`, repo `ingesta/` | `00_CORE_SYNC/CORE_actualizacion_<fecha>.json` + reporte; actualiza la config |
+| Sincronizador Drive → CORE | `trig_01GVUdwjFZH2ECGMc4k6aKWa` | lun y jue 18:47 | Drive `01_CLIENTES/<RUC>`, `00_CORE_SYNC/CORE_sync_config_graos.json`, repo `ingesta/` | `00_CORE_SYNC/CORE_actualizacion_<fecha>.json` + reporte (respaldo) y una fila en `cargas_pendientes` que se aprueba en Contabilidad › Bandeja (“Aprobar y contabilizar”); actualiza la config |
 
 Ambos notifican al celular de la administradora. No tienen credenciales de Supabase: una persona importa sus archivos.
 
